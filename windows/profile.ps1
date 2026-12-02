@@ -43,8 +43,9 @@ Set-PSReadLineKeyHandler -ViMode Insert -Chord 'Ctrl+u' -Function BackwardDelete
 Set-PSReadLineKeyHandler -ViMode Insert -Key UpArrow   -Function HistorySearchBackward
 Set-PSReadLineKeyHandler -ViMode Insert -Key DownArrow -Function HistorySearchForward
 
-# Tab completion like bash: complete as far as possible, then list options
-Set-PSReadLineKeyHandler -ViMode Insert -Key Tab -Function Complete
+# Tab completion: show a menu of options; Tab/Shift+Tab (or arrows) cycle, Enter accepts
+Set-PSReadLineKeyHandler -ViMode Insert -Key Tab -Function MenuComplete
+Set-PSReadLineKeyHandler -ViMode Insert -Key Shift+Tab -Function MenuComplete
 
 # Optional: type "jk" quickly to leave insert mode
 # Set-PSReadLineKeyHandler -ViMode Insert -Chord 'j,k' -Function ViCommandMode

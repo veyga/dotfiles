@@ -7,12 +7,10 @@ CapsLock::Esc
 Esc::CapsLock
 
 ; Copilot key (sends LShift+LWin+F23) -> Right Ctrl
-*<+<#F23::
-{
-    Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
-    KeyWait "F23"
-    Send "{RCtrl up}"
-}
+; Wildcard (no <+<# requirement) so auto-repeats still match after Shift/Win
+; are released; otherwise they leak through and trigger Copilot hold-to-talk.
+*F23::Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
+*F23 up::Send "{Blind}{RCtrl up}"
 
 ; CommandPallete in powertoys launcher via Win+Space
 #Space::Send "#!{Space}"

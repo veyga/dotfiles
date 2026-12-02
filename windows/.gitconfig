@@ -1,0 +1,56 @@
+[user]
+	email = andrewstefanich@gmail.com
+	name = Andrew Stefanich
+
+[alias]
+	hist = log --all --graph --decorate --oneline
+	lga = log --pretty=fmt --date=short --graph --all
+	lg = log --pretty=fmt --date=short --graph
+	la = log --pretty=fmt --date=short --all
+	ll = log --pretty=fmt --date=short
+	lf = log --pretty=fuller --stat
+	mergediff = "!f() { git diff \"$1\"^1 \"$1\"; }; f"
+  # shows the diff of a merge commit, given the hash of the merge commit
+  mergeshow = "!f() { ref=${1:-HEAD}; git diff \"$ref\"^1 \"$ref\"; }; f"
+  # shows the diff of a entire merge, given a single commit hash
+  # (! aliases run in Git for Windows' bundled sh, so sed/tail work here too)
+  mergeshowp = "!f() { \
+    default_branch=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo 'main'); \
+    merge=$(git log --merges --ancestry-path --pretty=format:'%H' \"$1\"..$default_branch | tail -n1); \
+    if [ -z \"$merge\" ]; then \
+      echo 'No merge commit found including that commit'; \
+      exit 1; \
+    fi; \
+    echo \"Showing diff for merge commit: $merge\"; \
+    git diff \"$merge\"^1 \"$merge\"; \
+  }; f"
+  sync-tags = "!git tag -d $(git tag -l) && git fetch --tags"
+
+[pretty]
+	fmt = %C(auto)%h %C(magenta)%ad %C(cyan)%an%C(auto)%d %s
+
+[core]
+	# git expands ~ to %USERPROFILE% on Windows
+	excludesfile = ~/dotfiles/.gitignore_global
+  pager = delta
+	# keep LF in the repo and on disk (overrides scoop git's system autocrlf=true)
+	autocrlf = input
+
+[interactive]
+  diffFilter = delta --color-only
+
+[delta]
+    features = side-by-side line-numbers decorations
+    whitespace-error-style = 22 reverse
+
+[delta "decorations"]
+    commit-decoration-style = yellow
+    file-style = bold yellow ul
+    file-decoration-style = none
+[pull]
+	ff = only
+[rerere]
+	enabled = true
+[credential]
+	# Git Credential Manager, bundled with Git for Windows
+	helper = manager

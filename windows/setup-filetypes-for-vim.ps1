@@ -2,7 +2,7 @@
 # Makes vim the default program for common text file types (per user, no admin needed).
 # Safe to re-run.
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop. $PROFILE'
 
 $vim  = (Get-Command vim -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $vim) { throw "vim not found on PATH. Install it (winget install vim.vim) and add its folder to PATH." }

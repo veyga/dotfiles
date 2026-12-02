@@ -35,6 +35,7 @@ $startup = [Environment]::GetFolderPath("Startup")
 New-Item -ItemType SymbolicLink -Path "$startup\keys.ahk" -Target "$HOME\dotfiles\windows\keys.ahk"
 Invoke-Item "$HOME\dotfiles\windows\keys.ahk"
 
+
 use powertoys instead???
 
 Glazewm/komorebi:
@@ -76,6 +77,11 @@ reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" /v Di
 scoop install fnm
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
 fnm install v26.12.1
+npm install -g @anthropic-ai/claude-cli
+scoop install delta
+New-Item -ItemType SymbolicLink -Path "$HOME\.gitconfig" -Target "$HOME\dotfiles\.gitconfig"
+New-Item -ItemType SymbolicLink -Path "$HOME\.claude\settings.json" -Target "$HOME\dotfiles\claude\settings.json"
+New-Item -ItemType SymbolicLink -Path "$HOME\.claude\keybindings.json" -Target "$HOME\dotfiles\claude\keybindings.json"
 
 symlink profile:
 disable onedrive backing up
@@ -96,15 +102,14 @@ Disable recall
 
 Linux subsystem? (WSL)
 
-Ps1
-
 Terminal (alacritty)
 
 colors
 
-Py/npm dev
+Py dev
 
-node:
 
 Powershell
 
+ISSUES:
+ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
