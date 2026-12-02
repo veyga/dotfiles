@@ -79,11 +79,14 @@ fnm install v26.12.1
 
 symlink profile:
 disable onedrive backing up
+NO:
 Test-Path (Split-Path $PROFILE)
 New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
 Test-Path (Split-Path $PROFILE)
 New-Item -ItemType HardLink -Path $PROFILE -Target "$HOME\dotfiles\windows\profile.ps1"
 restart comp?
+YES:?
+Set-Content -Path $PROFILE -Value '. "$HOME\dotfiles\windows\profile.ps1"'; Get-Content $PROFILE
 
 Dmenu (windows + R?)
 

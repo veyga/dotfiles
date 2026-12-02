@@ -1,6 +1,22 @@
 # profile.ps1 - PowerShell profile with bash-style `set -o vi`
 # Load it from $PROFILE with:  . "$HOME\dotfiles\windows\profile.ps1"
 
+# --- start new shells in $HOME ------------------------------------------------
+Set-Location $HOME
+
+# --- prompt (port of the bash PS1) -------------------------------------------
+#   ╭─ ~/some/dir
+#   ╰─
+function prompt {
+    $path = $PWD.ProviderPath
+    if ($path -eq $HOME) {
+        $path = '~'
+    } elseif ($path.StartsWith("$HOME\", [StringComparison]::OrdinalIgnoreCase)) {
+        $path = '~' + $path.Substring($HOME.Length)
+    }
+    "`n`e[01;95m╭─ $path`n╰─`e[0m "
+}
+
 if (-not (Get-Module -ListAvailable PSReadLine)) { return }
 Import-Module PSReadLine
 
