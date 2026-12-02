@@ -10,9 +10,7 @@ irm get.scoop.sh | iex
 
 
 scoop install git
-scoop install vim
-New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
-& "$HOME\dotfiles\windows\setup-filetypes-vim.ps1"
+git config --global core.autocrlf input
 
 winget install Google.Chrome
 winget install Github.Cli
@@ -26,6 +24,12 @@ Click Save.
 
 setup chrome + 1pass
 set up ssh key, download dotfiles
+git clone git@github.com:veyga/dotfiles.git
+New-Item -ItemType SymbolicLink -Path "$HOME\.gitconfig" -Target "$HOME\dotfiles\.gitconfig" -Force
+scoop install vim
+New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
+& "$HOME\dotfiles\windows\setup-filetypes-vim.ps1"
+
 
 
 scoop bucket add extras
@@ -36,7 +40,7 @@ New-Item -ItemType SymbolicLink -Path "$startup\keys.ahk" -Target "$HOME\dotfile
 Invoke-Item "$HOME\dotfiles\windows\keys.ahk"
 
 
-use powertoys instead???
+use powertoys instead of akhd???
 
 Glazewm/komorebi:
 & "$HOME\dotfiles\windows\setup-komorebi.ps1"
@@ -44,6 +48,8 @@ Glazewm/komorebi:
 
 setup dmenu alternative:
 scoop install extras/powertoys
+$startup = [Environment]::GetFolderPath("Startup")
+New-Item -ItemType SymbolicLink -Path "$startup\PowerToys.lnk" -Target "$HOME\scoop\apps\powertoys\current\PowerToys.exe"
 
 
 scoop install fd
@@ -94,13 +100,10 @@ restart comp?
 YES:?
 Set-Content -Path $PROFILE -Value '. "$HOME\dotfiles\windows\profile.ps1"'; Get-Content $PROFILE
 
-Dmenu (windows + R?)
-
+TODO:
 Swap function keys
 
 Disable recall
-
-Linux subsystem? (WSL)
 
 Terminal (alacritty)
 
@@ -108,6 +111,11 @@ colors
 
 Py dev
 
+status bar/hide dock
+
+symlink 'settings' to file?
+
+Linux subsystem? (WSL)
 
 Powershell
 

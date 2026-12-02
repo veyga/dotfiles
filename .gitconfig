@@ -30,6 +30,8 @@
 
 [core]
 	excludesfile = /Users/andrew.stefanich/.gitignore_global
+	# LF line endings in every repo (a repo's own .gitattributes overrides this)
+	attributesfile = ~/dotfiles/.gitattributes_global
   pager = delta
 
 [interactive]

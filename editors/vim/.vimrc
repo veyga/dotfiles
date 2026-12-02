@@ -19,6 +19,14 @@ set shiftwidth=2
 set ignorecase
 set smartcase
 set nobackup
+" Always write LF (unix) line endings, even on Windows, so files stay
+" portable between Windows and mac. Reading still detects CRLF files;
+" they get converted to LF on save. Batch files keep CRLF.
+set fileformats=unix,dos
+augroup force_unix_eol
+  autocmd!
+  autocmd BufWritePre * if &modifiable && &filetype !~# '^\(dosbatch\)$' | setlocal fileformat=unix | endif
+augroup END
 set mouse=nv
 " set colorcolumn=100
 " set textwidth=100
