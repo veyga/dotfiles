@@ -1,0 +1,23 @@
+# One-time komorebi + whkd setup. Run from PowerShell 7 (no admin needed).
+# # Expects:
+# #   ~\dotfiles\windows\komorebi\komorebi.json
+# #   ~\dotfiles\windows\whkd\whkdrc
+#
+$dot = "$HOME\dotfiles\windows"
+
+# komorebi and whkd live in Scoop's "extras" bucket
+scoop bucket add extras
+scoop install komorebi whkd
+
+# Point komorebi and whkd straight at the dotfiles folders (no symlinks needed)
+[Environment]::SetEnvironmentVariable("KOMOREBI_CONFIG_HOME", "$dot\komorebi", "User")
+[Environment]::SetEnvironmentVariable("WHKD_CONFIG_HOME", "$dot\whkd", "User")
+$env:KOMOREBI_CONFIG_HOME = "$dot\komorebi"
+$env:WHKD_CONFIG_HOME     = "$dot\whkd"
+
+# Community rules for apps that misbehave when tiled (writes applications.json)
+komorebic fetch-app-specific-configuration
+
+# Start at login, and start now
+komorebic enable-autostart --whkd
+komorebic start --whkd	    

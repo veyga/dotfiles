@@ -1,0 +1,107 @@
+Swap scroll dir mouse AND trackpad via settings UI
+
+Enable developer mode: Settings → System → Advanced → For developers → Developer Mode.
+Same menu, enable powershell execution
+
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+install scoop:
+irm get.scoop.sh | iex
+
+
+scoop install git
+scoop install vim
+New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
+& "$HOME\dotfiles\windows\setup-filetypes-vim.ps1"
+
+winget install Google.Chrome
+winget install Github.Cli
+winget install Microsoft.Powershell
+Make 7 the default in Windows Terminal (the default terminal on Windows 11):
+
+Open Windows Terminal and press Ctrl + , to open Settings.
+Under Startup → Default profile, pick PowerShell (not "Windows PowerShell").
+Click Save.
+
+
+setup chrome + 1pass
+set up ssh key, download dotfiles
+
+
+scoop bucket add extras
+
+scoop install autohotkey --source winget
+$startup = [Environment]::GetFolderPath("Startup")
+New-Item -ItemType SymbolicLink -Path "$startup\keys.ahk" -Target "$HOME\dotfiles\windows\keys.ahk"
+Invoke-Item "$HOME\dotfiles\windows\keys.ahk"
+
+use powertoys instead???
+
+Glazewm/komorebi:
+& "$HOME\dotfiles\windows\setup-komorebi.ps1"
+
+
+setup dmenu alternative:
+scoop install extras/powertoys
+
+
+scoop install fd
+scoop install psmux
+Get-Command tmux
+New-Item -ItemType SymbolicLink -Path "$HOME\.psmux.conf" -Target "C:\Users\andre\dotfiles\windows\.psmux.conf"
+
+
+************* DISABLE WIN KEY *****************
+reg import "$HOME\dotfiles\windows\free-win-key.reg"
+(then sign out and back in)
+if perms/admin issues do this:
+powershell
+# 1. Get your own SID while you're still andre
+$sid = (whoami /user /fo csv | ConvertFrom-Csv).SID
+
+# 2. Make a copy of the .reg that targets your profile instead of "current user"
+(Get-Content .\free-win-key.reg) -replace 'HKEY_CURRENT_USER', "HKEY_USERS\$sid" |
+    Set-Content .\free-win-key-sid.reg -Encoding Unicode
+
+    # 3. Import it as admin: UAC will ask for the admin username/password
+    Start-Process pwsh -Verb RunAs -ArgumentList "-NoExit -Command reg import '$PWD\free-win-ke
+
+At step 3, enter the admin account's credentials in the UAC prompt. An elevated window opens and should print "The operation completed successfully." You can close that window afterwards.
+
+Then check, still as yourself:
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoWinKeys
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableLockWorkstation
+************* DISABLE WIN KEY *****************
+
+scoop install fnm
+fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+fnm install v26.12.1
+
+symlink profile:
+disable onedrive backing up
+Test-Path (Split-Path $PROFILE)
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+Test-Path (Split-Path $PROFILE)
+New-Item -ItemType HardLink -Path $PROFILE -Target "$HOME\dotfiles\windows\profile.ps1"
+restart comp?
+
+Dmenu (windows + R?)
+
+Swap function keys
+
+Disable recall
+
+Linux subsystem? (WSL)
+
+Ps1
+
+Terminal (alacritty)
+
+colors
+
+Py/npm dev
+
+node:
+
+Powershell
+

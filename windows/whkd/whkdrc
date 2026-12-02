@@ -1,0 +1,71 @@
+.shell pwsh
+
+# Mod key is Win. Needs free-win-key.reg imported so Win+L doesn't lock.
+
+# --- komorebi / whkd ----------------------------------------------------
+win + shift + c         : komorebic replace-configuration "$Env:KOMOREBI_CONFIG_HOME\komorebi.json"
+win + shift + r         : taskkill /f /im whkd.exe; Start-Process whkd -WindowStyle hidden
+win + shift + e         : komorebic stop --whkd
+
+# --- apps ---------------------------------------------------------------
+win + return            : Start-Process wt
+win + shift + q         : komorebic close
+
+# --- focus ----------------------------------------------------------------
+# h/l move between tiles; j/k cycle through the stack (like an accordion)
+win + h                 : komorebic focus left
+win + l                 : komorebic focus right
+win + j                 : komorebic cycle-stack next
+win + k                 : komorebic cycle-stack previous
+# win + left              : komorebic focus left
+# win + right             : komorebic focus right
+# win + down              : komorebic cycle-stack next
+# win + up                : komorebic cycle-stack previous
+
+# --- move -----------------------------------------------------------------
+win + shift + h         : komorebic move left
+win + shift + l         : komorebic move right
+win + shift + left      : komorebic move left
+win + shift + right     : komorebic move right
+
+# --- stacking -------------------------------------------------------------
+win + shift + y         : komorebic stack left
+win + shift + o         : komorebic stack right
+win + s                 : komorebic stack-all
+win + e                 : komorebic unstack-all
+win + u                 : komorebic unstack
+win + v                 : komorebic toggle-window-container-behaviour
+
+# --- window state ---------------------------------------------------------
+win + f                 : komorebic toggle-monocle
+win + shift + space     : komorebic toggle-float
+
+# --- resize (whkd has no modes, so these replace the resize mode) --------
+win + ctrl + h          : komorebic resize-axis horizontal decrease
+win + ctrl + l          : komorebic resize-axis horizontal increase
+win + ctrl + j          : komorebic resize-axis vertical increase
+win + ctrl + k          : komorebic resize-axis vertical decrease
+
+# --- workspaces (komorebi counts from 0) ---------------------------------
+win + 1                 : komorebic focus-workspace 1
+win + 2                 : komorebic focus-workspace 2
+win + 3                 : komorebic focus-workspace 3
+win + 4                 : komorebic focus-workspace 4
+win + 5                 : komorebic focus-workspace 5
+win + 6                 : komorebic focus-workspace 6
+win + 7                 : komorebic focus-workspace 7
+win + 8                 : komorebic focus-workspace 8
+win + 9                 : komorebic focus-workspace 9
+win + 0                 : komorebic focus-workspace 0
+
+# move window and follow it (like --focus-follows-window)
+win + shift + 1         : komorebic move-to-workspace 1
+win + shift + 2         : komorebic move-to-workspace 2
+win + shift + 3         : komorebic move-to-workspace 3
+win + shift + 4         : komorebic move-to-workspace 4
+win + shift + 5         : komorebic move-to-workspace 5
+win + shift + 6         : komorebic move-to-workspace 6
+win + shift + 7         : komorebic move-to-workspace 7
+win + shift + 8         : komorebic move-to-workspace 8
+win + shift + 9         : komorebic move-to-workspace 9
+win + shift + 0         : komorebic move-to-workspace 0
