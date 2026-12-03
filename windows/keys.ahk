@@ -12,6 +12,18 @@ Esc::CapsLock
 *F23::Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
 *F23 up::Send "{Blind}{RCtrl up}"
 
+; Ctrl+Alt+L locks the computer.
+; Win+L is freed via the DisableLockWorkstation policy, but that policy blocks
+; ALL locking, so briefly lift it, lock, then put it back.
+^!l::
+{
+    key := "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System"
+    RegWrite 0, "REG_DWORD", key, "DisableLockWorkstation"
+    DllCall("LockWorkStation")
+    Sleep 1000
+    RegWrite 1, "REG_DWORD", key, "DisableLockWorkstation"
+}
+
 ; CommandPallete in powertoys launcher via Win+Space
 #Space::Send "#!{Space}"
 

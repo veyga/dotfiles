@@ -1,7 +1,32 @@
+tip: reload ps1 with this: . $PROFILE
 Swap scroll dir mouse AND trackpad via settings UI
+
+unintall copilot:
+  Commands to remove both:
+
+  # 1. Close the running Copilot processes
+  Stop-Process -Name copilotapp, copilotapphost -Force
+
+  # 2. Uninstall the Copilot app (installed for all users, so expect a UAC prompt)
+  winget uninstall --id "ARP\Machine\X86\Microsoft Copilot"
+
+  # 3. Uninstall Microsoft 365 Copilot
+  winget uninstall --id Microsoft.365Copilot
+
+  # 4. Check: this should list nothing
+  winget list --name Copilot
+  Get-Process copilotapp* -ErrorAction SilentlyContinue
+
+  If step 2 fails, run its uninstaller directly:
+
+  & "C:\Program Files (x86)\Microsoft\Copilot\Application\158.0.4370.45\Installer\copilot_setup.exe" --uninstall --system-level
+  --force-uninstall
+
+winget uninstall Microsoft.OneDrive
 
 Enable developer mode: Settings → System → Advanced → For developers → Developer Mode.
 Same menu, enable powershell execution
+enable sudo
 
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 
@@ -30,7 +55,9 @@ scoop install vim
 New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
 & "$HOME\dotfiles\windows\setup-filetypes-vim.ps1"
 
-
+Settings/Personalization
+remove weather widget
+black background
 
 scoop bucket add extras
 
@@ -58,8 +85,16 @@ Get-Command tmux
 New-Item -ItemType SymbolicLink -Path "$HOME\.psmux.conf" -Target "C:\Users\andre\dotfiles\windows\.psmux.conf"
 
 
-************* DISABLE WIN KEY *****************
+************* DISABLE DEFAULT WIN STUFF *****************
+reg import "$HOME\dotfiles\windows\no-edge-autostart.reg"
+(run as admin)
+Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\no-edge-autostart.reg`""
+
+
 reg import "$HOME\dotfiles\windows\free-win-key.reg"
+(run as admin)
+Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\free-win-key.reg`""
+
 (then sign out and back in)
 if perms/admin issues do this:
 powershell
@@ -100,16 +135,32 @@ restart comp?
 YES:?
 Set-Content -Path $PROFILE -Value '. "$HOME\dotfiles\windows\profile.ps1"'; Get-Content $PROFILE
 
-TODO:
-Swap function keys
+Swap function keys (fn + esc)
 
-Disable recall
+Disable recall via Settings > Privacy & security > Recall & snapshots and turn off the Save snapshots optio
 
-Terminal (alacritty)
+scoop install alacritty
+New-Item -ItemType Directory -Force "$env:APPDATA\alacritty" | Out-Null
+New-Item -ItemType SymbolicLink -Path "$env:APPDATA\alacritty\alacritty.toml" -Target "$HOME\dotfiles\windows\alacritty.toml"
+Get-Item "$env:APPDATA\alacritty\alacritty.toml" | Select-Object FullName, LinkType, Target
 
-colors
 
 Py dev
+scoop install uv
+uv python install 3.14
+uv python install 3.16 --default
+. $PROFILE
+uv tool install ptpython
+
+**
+nvim deve
+**
+
+TODO:
+colors
+
+
+komorebi tweaks
 
 status bar/hide dock
 
@@ -121,3 +172,10 @@ Powershell
 
 ISSUES:
 ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
+
+lock computer doesn't work (need to hit power button)
+power button still doesn't actually lock
+
+edge starts on unlock
+
+ctrl+shift+tab opens up copilot

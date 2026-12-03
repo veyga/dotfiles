@@ -1,0 +1,38 @@
+# Alacritty config (Windows). Symlinked to %APPDATA%\alacritty\alacritty.toml
+# Colors: Windows Terminal's "Campbell" scheme, so both terminals match.
+# Colors 16-255 of the 256-color palette use the standard xterm values.
+
+[terminal]
+shell = "pwsh"  # default would be Windows PowerShell 5.1
+osc52 = "OnlyCopy"  # tmux/psmux may set the clipboard, but not read it
+
+# Ctrl+V pastes, like Windows Terminal (Alacritty's default is only Ctrl+Shift+V).
+# Copying from tmux/psmux reaches the clipboard via OSC 52 (set-clipboard on).
+[keyboard]
+bindings = [
+  { key = "V", mods = "Control", action = "Paste" },
+]
+
+[colors.primary]
+background = "#0C0C0C"
+foreground = "#CCCCCC"
+
+[colors.normal]
+black   = "#0C0C0C"
+red     = "#C50F1F"
+green   = "#13A10E"
+yellow  = "#C19C00"
+blue    = "#0037DA"
+magenta = "#881798"
+cyan    = "#3A96DD"
+white   = "#CCCCCC"
+
+[colors.bright]
+black   = "#767676"
+red     = "#E74856"
+green   = "#16C60C"
+yellow  = "#F9F1A5"
+blue    = "#3B78FF"
+magenta = "#B4009E"
+cyan    = "#61D6D6"
+white   = "#F2F2F2"

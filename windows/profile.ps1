@@ -14,7 +14,9 @@ function prompt {
     } elseif ($path.StartsWith("$HOME\", [StringComparison]::OrdinalIgnoreCase)) {
         $path = '~' + $path.Substring($HOME.Length)
     }
-    "`n`e[01;95m╭─ $path`n╰─`e[0m "
+    # `e[6 q = bar cursor: each new line starts in vi insert mode, but the
+    # ViModeChangeHandler only fires on a change, so set it here too.
+    "`e[6 q`n`e[01;95m╭─ $path`n╰─`e[0m "
 }
 
 if (-not (Get-Module -ListAvailable PSReadLine)) { return }
@@ -50,5 +52,14 @@ Set-PSReadLineKeyHandler -ViMode Insert -Key Shift+Tab -Function MenuComplete
 # Optional: type "jk" quickly to leave insert mode
 # Set-PSReadLineKeyHandler -ViMode Insert -Chord 'j,k' -Function ViCommandMode
 
+
+# uv-managed Python (`uv python install`) and tools (`uv tool install`).
+# Scoop's uv sets UV_PYTHON_BIN_DIR / UV_TOOL_BIN_DIR (under scoop\persist\uv);
+# otherwise uv uses ~\.local\bin. Each is skipped if the folder doesn't exist yet.
+foreach ($uvBin in @($env:UV_PYTHON_BIN_DIR, $env:UV_TOOL_BIN_DIR, "$HOME\.local\bin")) {
+    if ($uvBin -and (Test-Path $uvBin) -and (($env:PATH -split ';') -notcontains $uvBin)) {
+        $env:PATH = "$uvBin;$env:PATH"
+    }
+}
 
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression

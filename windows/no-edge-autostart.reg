@@ -1,0 +1,30 @@
+Windows Registry Editor Version 5.00
+
+; Stop Microsoft Edge from opening on sign-in/unlock.
+; Import from an admin shell (HKLM policies need admin):
+;   reg import "$HOME\dotfiles\windows\no-edge-autostart.reg"
+
+; Edge policies: no startup boost, no running in the background after closing.
+; Policies also stop Edge from re-adding itself to the Run key below.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
+"StartupBoostEnabled"=dword:00000000
+"BackgroundModeEnabled"=dword:00000000
+
+; Remove Edge's per-user autostart entry ("Open Edge on Windows startup").
+; The suffix is a per-profile hash; check yours with:
+;   Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run]
+"MicrosoftEdgeAutoLaunch_19A0A5D68E648AB4E819CDBCFEA90B00"=-
+
+; Lock screen widgets (weather card): clicking the lock screen to dismiss it
+; hits the card, which opens MSN in Edge after unlocking. This was the actual
+; culprit (Edge launched with source=Windows.Widgets&ocid=widgetonlockscreen).
+; Same as Settings > Personalization > Lock screen > widgets: None.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh]
+"DisableWidgetsOnLockScreen"=dword:00000001
+
+; Windows Spotlight lock screen: the "learn about this picture" / tips overlay
+; opens Edge when clicked while unlocking. Turn off the overlay and its content.
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager]
+"RotatingLockScreenOverlayEnabled"=dword:00000000
+"SubscribedContent-338387Enabled"=dword:00000000
