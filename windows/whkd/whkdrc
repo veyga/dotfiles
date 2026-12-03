@@ -8,7 +8,7 @@ win + shift + r         : taskkill /f /im whkd.exe; Start-Process whkd -WindowSt
 win + shift + e         : komorebic stop --whkd
 
 # --- apps ---------------------------------------------------------------
-win + return            : Start-Process wt
+win + return            : Start-Process alacritty
 win + shift + q         : komorebic close
 
 # --- focus ----------------------------------------------------------------

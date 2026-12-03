@@ -59,22 +59,73 @@ if ($env:TMUX -and $env:TERM -notlike 'tmux*' -and $env:TERM -notlike 'screen*')
     $env:TERM = 'tmux-256color'
 }
 
-# uv-managed Python (`uv python install`) and tools (`uv tool install`).
-# Scoop's uv sets UV_PYTHON_BIN_DIR / UV_TOOL_BIN_DIR (under scoop\persist\uv);
-# otherwise uv uses ~\.local\bin. Each is skipped if the folder doesn't exist yet.
-foreach ($uvBin in @($env:UV_PYTHON_BIN_DIR, $env:UV_TOOL_BIN_DIR, "$HOME\.local\bin")) {
-    if ($uvBin -and (Test-Path $uvBin) -and (($env:PATH -split ';') -notcontains $uvBin)) {
-        $env:PATH = "$uvBin;$env:PATH"
+# PATH entries this profile adds on top of the registry PATH. A function so
+# Update-SessionEnv can re-add them after rebuilding PATH from the registry.
+#  - uv-managed Python (`uv python install`) and tools (`uv tool install`).
+#    Scoop's uv sets UV_PYTHON_BIN_DIR / UV_TOOL_BIN_DIR (under scoop\persist\uv);
+#    otherwise uv uses ~\.local\bin.
+#  - zvm-managed zig: nvim-treesitter uses it as the C compiler for parsers.
+# Each is skipped if the folder doesn't exist yet.
+function Add-ProfilePaths {
+    foreach ($dir in @($env:UV_PYTHON_BIN_DIR, $env:UV_TOOL_BIN_DIR, "$HOME\.local\bin", "$HOME\.zvm\bin")) {
+        if ($dir -and (Test-Path $dir) -and (($env:PATH -split ';') -notcontains $dir)) {
+            $env:PATH = "$dir;$env:PATH"
+        }
     }
 }
-
-# zvm-managed zig: nvim-treesitter uses it as the C compiler for parsers
-$zvmBin = "$HOME\.zvm\bin"
-if ((Test-Path $zvmBin) -and (($env:PATH -split ';') -notcontains $zvmBin)) {
-    $env:PATH = "$zvmBin;$env:PATH"
-}
+Add-ProfilePaths
 
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+
+# --- pick up environment changes from installers ------------------------------
+# Installers (scoop's env_add_path / env_set, setx, ...) write the registry.
+# A running shell never re-reads it, and a tmux/psmux server hands every new
+# pane the environment the server started with. Update-SessionEnv reloads the
+# registry into this shell and, inside tmux, into tmux's global environment,
+# so new panes and windows get it too without killing the server.
+function Update-SessionEnv {
+    $machine = [Environment]::GetEnvironmentVariables('Machine')
+    $user    = [Environment]::GetEnvironmentVariables('User')
+    $vars = @{}
+    foreach ($k in $machine.Keys) { $vars[$k] = $machine[$k] }
+    foreach ($k in $user.Keys)    { $vars[$k] = $user[$k] }   # user wins
+    $vars['Path'] = (@($machine['Path'], $user['Path']) | Where-Object { $_ }) -join ';'
+    # Machine USERNAME is "SYSTEM"; pwsh builds its own PSModulePath per session.
+    $vars.Remove('USERNAME')
+    $vars.Remove('PSModulePath')
+
+    # This shell: registry values, then this profile's PATH additions again.
+    # fnm's per-shell dir is kept: it is this shell's active node version.
+    $fnmDirs = @($env:PATH -split ';' | Where-Object { $_ -like '*\fnm_multishells\*' })
+    foreach ($k in $vars.Keys) { Set-Item "env:$k" $vars[$k] }
+    $env:PATH = (@($fnmDirs) + @($vars['Path'])) -join ';'
+    Add-ProfilePaths
+
+    # tmux: only the registry values (new panes run this profile themselves),
+    # and only the ones that changed, as each set-environment is a process.
+    if ($env:TMUX -and (Get-Command tmux -ErrorAction SilentlyContinue)) {
+        $tmuxEnv = @{}
+        foreach ($line in tmux show-environment -g) {
+            $i = $line.IndexOf('=')
+            if ($i -gt 0) { $tmuxEnv[$line.Substring(0, $i)] = $line.Substring($i + 1) }
+        }
+        foreach ($k in $vars.Keys) {
+            if ($tmuxEnv[$k] -cne $vars[$k]) { tmux set-environment -g $k $vars[$k] }
+        }
+    }
+}
+Set-Alias refreshenv Update-SessionEnv
+
+# Refresh automatically after scoop commands that can change the environment.
+$scoopScript = (Get-Command scoop -CommandType ExternalScript -ErrorAction SilentlyContinue).Source
+if ($scoopScript) {
+    function scoop {
+        & $scoopScript @args
+        $status = $LASTEXITCODE
+        if ($args[0] -in 'install', 'uninstall', 'update', 'reset') { Update-SessionEnv }
+        $global:LASTEXITCODE = $status
+    }
+}
 
 # Like scripts/kittyfont: `alacrittyfont 14` sets this machine's Alacritty font
 # size. alacritty.toml imports the (git-ignored) file and live-reloads it.

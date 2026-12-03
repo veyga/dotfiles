@@ -1,5 +1,6 @@
 tip: reload ps1 with this: . $PROFILE
 Swap scroll dir mouse AND trackpad via settings UI
+keyboard settings: make copilot the right control button
 
 unintall copilot:
   Commands to remove both:
@@ -191,6 +192,11 @@ scoop bucket add nerd-fonts
 scoop install nerd-fonts/DejaVuSansMono-NF
 
 scoop install rustup
+
+autohide taskbar:
+Settings → Personalization → Taskbar → Taskbar behaviors → "Automatically
+hide the taskbar"
+
 
 TODO:
 komorebi tweaks

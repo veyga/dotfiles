@@ -25,6 +25,20 @@ Esc::CapsLock
     RegWrite 1, "REG_DWORD", key, "DisableLockWorkstation"
 }
 
+; Win+N: new window of the focused app, like Cmd+N on macOS. Taking it here
+; also stops Win+N opening notifications (NoWinKeys doesn't cover that one).
+; Most apps (Chrome, Explorer, ...) open a new window on Ctrl+N; terminals need
+; Ctrl+N for the shell/nvim, so they get a fresh process instead.
+#n::
+{
+    exe := ""
+    try exe := StrLower(WinGetProcessName("A"))
+    switch exe {
+        case "alacritty.exe": Run "alacritty", EnvGet("USERPROFILE")
+        default: Send "^n"
+    }
+}
+
 ; CommandPallete in powertoys launcher via Win+Space
 #Space::Send "#!{Space}"
 
