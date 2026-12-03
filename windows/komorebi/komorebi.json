@@ -1,45 +1,45 @@
 {
-	  "app_specific_configuration_path": "$Env:KOMOREBI_CONFIG_HOME/applications.json",
-	    "window_hiding_behaviour": "Cloak",
-	      "cross_monitor_move_behaviour": "Insert",
-	        "window_container_behaviour": "Append",
-		  "mouse_follows_focus": false,
-		    "default_workspace_padding": 15,
-		      "default_container_padding": 15,
-		        "border": true,
-			  "border_width": 4,
-			    "border_offset": -1,
-			      "border_colours": {
-				          "single": "#de1fcf",
-					      "stack": "#de1fcf",
-					          "monocle": "#681fde",
-						      "floating": "#676E7D",
-						          "unfocused": "#2f343f"
-							    },
-							      "stackbar": {
-								          "mode": "OnStack",
-									      "label": "Title",
-									          "height": 30,
-										      "tabs": {
-											            "width": 300,
-												          "background": "#2f343f",
-													        "focused_text": "#f3f4f5",
-														      "unfocused_text": "#676E7D"
-														          }
-															    },
-															      "monitors": [
-																          {
-																		        "workspaces": [
-																				        { "name": "1", "layout": "BSP" },
-																					        { "name": "2", "layout": "BSP" },
-																						        { "name": "3", "layout": "BSP" },
-																							        { "name": "4", "layout": "BSP" },
-																								        { "name": "5", "layout": "BSP" },
-																									        { "name": "6", "layout": "BSP" },
-																										        { "name": "7", "layout": "BSP" },
-																											        { "name": "8", "layout": "BSP" },
-																												        { "name": "9", "layout": "BSP" }
-																													      ]
-																													          }
-																														    ]
+  "app_specific_configuration_path": "$Env:KOMOREBI_CONFIG_HOME/applications.json",
+  "window_hiding_behaviour": "Cloak",
+  "cross_monitor_move_behaviour": "Insert",
+  "window_container_behaviour": "Append",
+  "mouse_follows_focus": false,
+  "default_workspace_padding": 15,
+  "default_container_padding": 15,
+  "border": true,
+  "border_width": 4,
+  "border_offset": -1,
+  "border_colours": {
+    "single": "#de1fcf",
+    "stack": "#de1fcf",
+    "monocle": "#681fde",
+    "floating": "#676E7D",
+    "unfocused": "#2f343f"
+  },
+  "stackbar": {
+    "mode": "OnStack",
+    "label": "Title",
+    "height": 30,
+    "tabs": {
+      "width": 300,
+      "background": "#2f343f",
+      "focused_text": "#f3f4f5",
+      "unfocused_text": "#676E7D"
+    }
+  },
+  "monitors": [
+    {
+      "workspaces": [
+        { "name": "1", "layout": "BSP" },
+        { "name": "2", "layout": "BSP" },
+        { "name": "3", "layout": "BSP" },
+        { "name": "4", "layout": "BSP" },
+        { "name": "5", "layout": "BSP" },
+        { "name": "6", "layout": "BSP" },
+        { "name": "7", "layout": "BSP" },
+        { "name": "8", "layout": "BSP" },
+        { "name": "9", "layout": "BSP" }
+      ]
+    }
+  ]
 }

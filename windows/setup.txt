@@ -173,6 +173,7 @@ zvm install 0.17.1
 scoop install go
 
 npm install -g neovim
+npm install -g prettier
 
 scoop install luarocks
 scoop install luajit
@@ -189,6 +190,8 @@ New-Item -ItemType SymbolicLink -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\do
 scoop bucket add nerd-fonts
 scoop install nerd-fonts/DejaVuSansMono-NF
 
+scoop install rustup
+
 TODO:
 colors
 
@@ -204,7 +207,8 @@ Powershell
 
 ISSUES:
 ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
-yank till doesn't highlight the text yanked
+
+right ctrl+tab doesn't behave same as left ctrl+tab
 
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock

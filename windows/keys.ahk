@@ -6,11 +6,12 @@
 CapsLock::Esc
 Esc::CapsLock
 
+; you can set copilot to right control via settings
 ; Copilot key (sends LShift+LWin+F23) -> Right Ctrl
 ; Wildcard (no <+<# requirement) so auto-repeats still match after Shift/Win
 ; are released; otherwise they leak through and trigger Copilot hold-to-talk.
-*F23::Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
-*F23 up::Send "{Blind}{RCtrl up}"
+;*F23::Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
+;*F23 up::Send "{Blind}{RCtrl up}"
 
 ; Ctrl+Alt+L locks the computer.
 ; Win+L is freed via the DisableLockWorkstation policy, but that policy blocks
