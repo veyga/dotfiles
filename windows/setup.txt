@@ -76,13 +76,21 @@ Glazewm/komorebi:
 setup dmenu alternative:
 scoop install extras/powertoys
 $startup = [Environment]::GetFolderPath("Startup")
+NO:
 New-Item -ItemType SymbolicLink -Path "$startup\PowerToys.lnk" -Target "$HOME\scoop\apps\powertoys\current\PowerToys.exe"
+YES:
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$startup\PowerToys.lnk")
+$lnk.TargetPath = "$HOME\scoop\apps\powertoys\current\PowerToys.exe"
+$lnk.Save()
 
 
 scoop install fd
 scoop install psmux
 Get-Command tmux
 New-Item -ItemType SymbolicLink -Path "$HOME\.psmux.conf" -Target "C:\Users\andre\dotfiles\windows\.psmux.conf"
+# Git's less (used by delta) lacks tmux-256color terminfo -> "terminal is not fully functional"
+New-Item -ItemType Directory -Force "$HOME\.terminfo\74"
+Copy-Item "$HOME\scoop\apps\git\current\usr\share\terminfo\73\screen-256color" "$HOME\.terminfo\74\tmux-256color"
 
 
 ************* DISABLE DEFAULT WIN STUFF *****************
@@ -140,6 +148,8 @@ Swap function keys (fn + esc)
 Disable recall via Settings > Privacy & security > Recall & snapshots and turn off the Save snapshots optio
 
 scoop install alacritty
+scoop bucket add nerd-fonts
+scoop install nerd-fonts/DejaVuSansMono-NF
 New-Item -ItemType Directory -Force "$env:APPDATA\alacritty" | Out-Null
 New-Item -ItemType SymbolicLink -Path "$env:APPDATA\alacritty\alacritty.toml" -Target "$HOME\dotfiles\windows\alacritty.toml"
 Get-Item "$env:APPDATA\alacritty\alacritty.toml" | Select-Object FullName, LinkType, Target
@@ -153,7 +163,6 @@ uv python install 3.16 --default
 uv tool install ptpython
 uv tool install pynvim
 **
-nvim deve
 
 scoop install neovim ripgrep fzf cmake
 languages:
@@ -163,13 +172,22 @@ zvm install 0.17.1
 
 scoop install go
 
-scoop install luarocks
-
 npm install -g neovim
+
+scoop install luarocks
+scoop install luajit
+is this needed?
+luarocks --lua-version=5.1 --local config variables.LUA (Get-ChildItem (scoop prefix luajit) -Recurse -Filter luajit.exe | Select-Object -First 1).FullName
+
+
+nvim --headless "+TSInstallSync! gitcommit git_rebase bash css go javascript jinja json lua make markdown purescript regex rust sql tsx typescript vimdoc yaml" +qa
 
 # Link the config (Neovim on Windows reads %LOCALAPPDATA%\nvim)
 New-Item -ItemType SymbolicLink -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\dotfiles\editors\nvimlua"
 **
+
+scoop bucket add nerd-fonts
+scoop install nerd-fonts/DejaVuSansMono-NF
 
 TODO:
 colors
@@ -191,6 +209,13 @@ yank till doesn't highlight the text yanked
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock
 
+cmd+n opens notifications. The windows key should be disabled now
+
 edge starts on unlock
 
 ctrl+shift+tab opens up copilot
+
+how come cmd + b then cmd + o doesn't swap panes in psmux. That works
+  for me in tmux
+
+cmd + shift + num moves the whole stack to another workspace, not the app under highlight

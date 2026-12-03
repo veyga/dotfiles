@@ -68,4 +68,10 @@ foreach ($uvBin in @($env:UV_PYTHON_BIN_DIR, $env:UV_TOOL_BIN_DIR, "$HOME\.local
     }
 }
 
+# zvm-managed zig: nvim-treesitter uses it as the C compiler for parsers
+$zvmBin = "$HOME\.zvm\bin"
+if ((Test-Path $zvmBin) -and (($env:PATH -split ';') -notcontains $zvmBin)) {
+    $env:PATH = "$zvmBin;$env:PATH"
+}
+
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression

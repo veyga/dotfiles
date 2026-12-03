@@ -13,8 +13,18 @@ bindings = [
   { key = "V", mods = "Control", action = "Paste" },
 ]
 
+# Nerd Font for nvim icons (scoop install nerd-fonts/DejaVuSansMono-NF).
+# Nerd Fonts v3 shortens the family name to "DejaVuSansM".
+[font]
+# Styles are explicit: without them DirectWrite matched the Oblique face for normal text.
+normal      = { family = "DejaVuSansM Nerd Font", style = "Regular" }
+bold        = { family = "DejaVuSansM Nerd Font", style = "Bold" }
+italic      = { family = "DejaVuSansM Nerd Font", style = "Oblique" }
+bold_italic = { family = "DejaVuSansM Nerd Font", style = "Bold Oblique" }
+
 [colors.primary]
-background = "#0C0C0C"
+# background = "#0C0C0C"
+background = "#000000"
 foreground = "#CCCCCC"
 
 [colors.normal]

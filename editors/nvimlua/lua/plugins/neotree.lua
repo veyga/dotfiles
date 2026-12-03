@@ -7,6 +7,8 @@ return {
     'MunifTanjim/nui.nvim',
     {
       '3rd/image.nvim', -- Optional image support in preview window: See `# Preview Mode` for more information
+      -- Windows: no kitty graphics in alacritty/psmux, and its luarocks build needs Lua 5.1
+      cond = vim.fn.has 'win32' == 0,
       config = function()
       require('image').setup({
         backend = 'kitty', -- or 'ueberzug' if you're not on kitty terminal

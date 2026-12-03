@@ -188,7 +188,8 @@ return {
       dockerls = {},
       gopls = {},
       html = {},
-      hls = {},
+      -- hls = {},
+      hls = vim.fn.has('win32') == 0 and {} or nil,
       -- jsonls = {},
       lua_ls = {
         settings = {
