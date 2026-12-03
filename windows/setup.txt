@@ -193,33 +193,26 @@ scoop install nerd-fonts/DejaVuSansMono-NF
 scoop install rustup
 
 TODO:
-colors
-
 komorebi tweaks
 
 status bar/hide dock
 
+NICE TO HAVE:
 symlink 'settings' to file?
-
 Linux subsystem? (WSL)
-
 Powershell
 
 ISSUES:
 ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
 
-right ctrl+tab doesn't behave same as left ctrl+tab
+right ctrl+tab doesn't behave same as left ctrl+tab in broswer
 
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock
 
 cmd+n opens notifications. The windows key should be disabled now
 
-edge starts on unlock
+edge starts on unlock?
 
-ctrl+shift+tab opens up copilot
 
-how come cmd + b then cmd + o doesn't swap panes in psmux. That works
-  for me in tmux
-
-cmd + shift + num moves the whole stack to another workspace, not the app under highlight
+komorebi: cmd + shift + num moves the whole stack to another workspace, not the app under highlight

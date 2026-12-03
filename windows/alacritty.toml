@@ -2,6 +2,11 @@
 # Colors: Windows Terminal's "Campbell" scheme, so both terminals match.
 # Colors 16-255 of the 256-color palette use the standard xterm values.
 
+# Per-machine overrides (git-ignored), written by `alacrittyfont <size>` in
+# profile.ps1. Don't set font.size here: this file would override the import.
+[general]
+import = ["~/dotfiles/windows/alacritty-device-specific.toml"]
+
 [terminal]
 shell = "pwsh"  # default would be Windows PowerShell 5.1
 osc52 = "OnlyCopy"  # tmux/psmux may set the clipboard, but not read it

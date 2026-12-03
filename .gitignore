@@ -7,6 +7,7 @@ gtkfilechooser.ini
 pat.txt
 scripts/helmv2/
 terminals/kitty/device-specific.conf
+windows/alacritty-device-specific.toml
 private/
 **/automatic_backups/*
 *.swp

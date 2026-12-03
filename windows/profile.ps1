@@ -75,3 +75,13 @@ if ((Test-Path $zvmBin) -and (($env:PATH -split ';') -notcontains $zvmBin)) {
 }
 
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+
+# Like scripts/kittyfont: `alacrittyfont 14` sets this machine's Alacritty font
+# size. alacritty.toml imports the (git-ignored) file and live-reloads it.
+function alacrittyfont {
+    param([Parameter(Mandatory)][double]$Size)
+    $file = "$HOME\dotfiles\windows\alacritty-device-specific.toml"
+    # Always write a float ("14.0"): font.size is a float in Alacritty's config.
+    $value = $Size.ToString('0.0##', [Globalization.CultureInfo]::InvariantCulture)
+    Set-Content -Path $file -Value "[font]`nsize = $value"
+}
