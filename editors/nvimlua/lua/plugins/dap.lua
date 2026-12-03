@@ -103,7 +103,9 @@ return {
     -- Python (debugpy installed via Mason)
     dap.adapters.python = {
       type = 'executable',
-      command = vim.fn.stdpath 'data' .. '/mason/packages/debugpy/venv/bin/python',
+      -- venvs use Scripts\python.exe on Windows, bin/python elsewhere
+      command = vim.fn.stdpath 'data'
+        .. (vim.fn.has 'win32' == 1 and '/mason/packages/debugpy/venv/Scripts/python.exe' or '/mason/packages/debugpy/venv/bin/python'),
       args = { '-m', 'debugpy.adapter' },
     }
     dap.adapters.python_remote = {
@@ -118,7 +120,7 @@ return {
       --   name = 'Launch file',
       --   program = '${file}',
       --   pythonPath = function()
-      --     local venv = vim.fn.getcwd() .. '/.venv/bin/python'
+      --     local venv = vim.fn.getcwd() .. (vim.fn.has 'win32' == 1 and '/.venv/Scripts/python.exe' or '/.venv/bin/python')
       --     if vim.fn.executable(venv) == 1 then
       --       return venv
       --     end

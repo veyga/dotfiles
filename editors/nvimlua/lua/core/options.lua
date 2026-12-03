@@ -42,6 +42,35 @@ vim.opt.iskeyword:append '-' -- Hyphenated words recognized by searches (default
 vim.opt.formatoptions:remove { 'c', 'r', 'o' } -- Don't insert the current comment leader automatically for auto-wrapping comments using 'textwidth', hitting <Enter> in insert mode, or hitting 'o' or 'O' in normal mode. (default: 'croql')
 vim.opt.runtimepath:remove '/usr/share/vim/vimfiles' -- Separate Vim plugins from Neovim in case Vim still in use (default: includes this path if Vim is installed)
 
+-- Windows: use PowerShell 7 for :!, :terminal, system() instead of cmd.exe
+-- (settings from `:help shell-powershell`)
+if vim.fn.has 'win32' == 1 and vim.fn.executable 'pwsh' == 1 then
+  vim.o.shell = 'pwsh'
+  vim.o.shellcmdflag = '-NoLogo -NonInteractive -ExecutionPolicy RemoteSigned -Command '
+    .. '[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();'
+    .. '$PSDefaultParameterValues[\'Out-File:Encoding\']=\'utf8\';'
+    .. '$PSStyle.OutputRendering=\'plaintext\';'
+    .. 'Remove-Alias -Force -ErrorAction SilentlyContinue tee;'
+  vim.o.shellredir = '2>&1 | %%{ "$_" } | Out-File %s; exit $LastExitCode'
+  vim.o.shellpipe = '2>&1 | %%{ "$_" } | tee %s; exit $LastExitCode'
+  vim.o.shellquote = ''
+  vim.o.shellxquote = ''
+end
+
+-- Python provider: use the python inside the pynvim uv tool env
+-- (`uv tool install pynvim`), not the launcher in a "shims" folder, which
+-- :checkhealth mistakes for a pyenv shim. Skipped if pynvim isn't installed.
+do
+  local is_win = vim.fn.has 'win32' == 1
+  local tool_dir = vim.env.UV_TOOL_DIR
+    or (is_win and vim.env.APPDATA .. '/uv/tools')
+    or ((vim.env.XDG_DATA_HOME or vim.env.HOME .. '/.local/share') .. '/uv/tools')
+  local python = tool_dir .. (is_win and '/pynvim/Scripts/python.exe' or '/pynvim/bin/python')
+  if vim.fn.executable(python) == 1 then
+    vim.g.python3_host_prog = python
+  end
+end
+
 vim.o.colorcolumn = '88'
 vim.o.winborder = 'double'
 -- vim.o.textwidth = 91

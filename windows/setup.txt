@@ -151,14 +151,28 @@ uv python install 3.14
 uv python install 3.16 --default
 . $PROFILE
 uv tool install ptpython
-
+uv tool install pynvim
 **
 nvim deve
+
+scoop install neovim ripgrep fzf cmake
+languages:
+zig version manager
+scoop install zvm
+zvm install 0.17.1
+
+scoop install go
+
+scoop install luarocks
+
+npm install -g neovim
+
+# Link the config (Neovim on Windows reads %LOCALAPPDATA%\nvim)
+New-Item -ItemType SymbolicLink -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\dotfiles\editors\nvimlua"
 **
 
 TODO:
 colors
-
 
 komorebi tweaks
 
@@ -172,6 +186,7 @@ Powershell
 
 ISSUES:
 ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
+yank till doesn't highlight the text yanked
 
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock

@@ -53,6 +53,12 @@ Set-PSReadLineKeyHandler -ViMode Insert -Key Shift+Tab -Function MenuComplete
 # Set-PSReadLineKeyHandler -ViMode Insert -Chord 'j,k' -Function ViCommandMode
 
 
+# Inside psmux/tmux, advertise tmux to programs like nvim (fallback in case
+# psmux doesn't apply `default-terminal` from .psmux.conf)
+if ($env:TMUX -and $env:TERM -notlike 'tmux*' -and $env:TERM -notlike 'screen*') {
+    $env:TERM = 'tmux-256color'
+}
+
 # uv-managed Python (`uv python install`) and tools (`uv tool install`).
 # Scoop's uv sets UV_PYTHON_BIN_DIR / UV_TOOL_BIN_DIR (under scoop\persist\uv);
 # otherwise uv uses ~\.local\bin. Each is skipped if the folder doesn't exist yet.

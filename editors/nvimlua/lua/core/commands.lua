@@ -12,9 +12,23 @@ vim.api.nvim_create_user_command('LSP', function(opts)
   print(result or ('No lspconfig mapping found for: ' .. opts.args))
 end, { nargs = 1 })
 
-vim.api.nvim_create_user_command('CPDIR', '!bash cpdir', {})
-vim.api.nvim_create_user_command('CPD', 'lcd %:p:h | !bash cpdir', {})
-vim.api.nvim_create_user_command('CPF', 'lcd %:p:h | !bash cpdir "%:p"', {})
+-- Copy a path to the system clipboard (cross-platform; replaces `!bash cpdir`,
+-- which relied on bash + pbcopy)
+local function copy_path(path)
+  vim.fn.setreg('+', path)
+  print('"' .. path .. '" copied to clipboard')
+end
+vim.api.nvim_create_user_command('CPDIR', function()
+  copy_path(vim.fn.getcwd())
+end, {})
+vim.api.nvim_create_user_command('CPD', function()
+  vim.cmd 'lcd %:p:h'
+  copy_path(vim.fn.getcwd())
+end, {})
+vim.api.nvim_create_user_command('CPF', function()
+  vim.cmd 'lcd %:p:h'
+  copy_path(vim.fn.expand '%:p')
+end, {})
 
 vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function()
