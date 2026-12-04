@@ -9,6 +9,9 @@ win + shift + c         : komorebic replace-configuration "$Env:KOMOREBI_CONFIG_
 win + shift + r         : taskkill /f /im whkd.exe; Start-Process whkd -WindowStyle hidden
 win + shift + b         : taskkill /f /im komorebi-bar.exe; Start-Process komorebi-bar -WindowStyle hidden
 win + shift + e         : komorebic stop --whkd --bar
+# save which apps are in which container/stack on which workspace; they're
+# relaunched there at login. Shows a toast when saved.
+win + ctrl + s          : & "$Env:KOMOREBI_CONFIG_HOME\session.ps1" save
 
 # --- apps ---------------------------------------------------------------
 # win + return            : Start-Process alacritty

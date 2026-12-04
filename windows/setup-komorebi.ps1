@@ -20,4 +20,12 @@ komorebic fetch-app-specific-configuration
 
 # Start at login, and start now
 komorebic enable-autostart --whkd --bar
-komorebic start --whkd --bar	    
+komorebic start --whkd --bar
+
+# At login, relaunch the apps saved with win + ctrl + s into their workspaces
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut(
+    "$([Environment]::GetFolderPath('Startup'))\komorebi-session.lnk")
+$lnk.TargetPath = (Get-Command pwsh).Source
+$lnk.Arguments = "-NoProfile -WindowStyle Hidden -File `"$dot\komorebi\session.ps1`" restore"
+$lnk.WindowStyle = 7   # minimized
+$lnk.Save()

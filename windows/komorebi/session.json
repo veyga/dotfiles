@@ -1,0 +1,49 @@
+[
+  {
+    "monitor": 0,
+    "workspace": 0,
+    "containers": [
+      {
+        "focused": 0,
+        "windows": [
+          {
+            "exe": "alacritty.exe",
+            "path": "~\\scoop\\apps\\alacritty\\current\\alacritty.exe"
+          },
+          {
+            "exe": "chrome.exe",
+            "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+          }
+        ]
+      },
+      {
+        "focused": 0,
+        "windows": [
+          {
+            "exe": "alacritty.exe",
+            "path": "~\\scoop\\apps\\alacritty\\current\\alacritty.exe"
+          },
+          {
+            "exe": "chrome.exe",
+            "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "monitor": 0,
+    "workspace": 1,
+    "containers": [
+      {
+        "focused": 0,
+        "windows": [
+          {
+            "exe": "alacritty.exe",
+            "path": "~\\scoop\\apps\\alacritty\\current\\alacritty.exe"
+          }
+        ]
+      }
+    ]
+  }
+]

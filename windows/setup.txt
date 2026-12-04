@@ -227,10 +227,15 @@ hide the taskbar"
 
 winget install Mozilla.Firefox.DeveloperEdition
 
-TODO:
-komorebi launch config
+fyi:
+win + ctrl + s saves new state
+this loads it (runs automatically on boot):
+& "$Env:KOMOREBI_CONFIG_HOME\session.ps1" restore
 
-can't move psmux windows/panes to another session like tmux
+TODO:
+can't move psmux windows/panes to another session like tmux. 
+the source/target session becomes much less responsive
+
 WSL?
 
 NICE TO HAVE:
@@ -254,3 +259,31 @@ power button still doesn't actually lock
      Waking within 15 min of sleep skips the password on purpose
      (DelayLockInterval = 900, the default).
 ctrl+alt+l should lock
+
+arch/wsl:
+  wsl --install -d archlinux
+
+  If WSL isn't installed yet, that one command also sets up WSL (run it as
+  admin and reboot). You can check that the name is available with wsl -l
+  -o.
+
+  Setting it up for the AUR. The image is minimal and logs you in as root,
+  but makepkg refuses to run as root. Inside Arch:
+
+  pacman -Syu
+  pacman -S --needed base-devel git sudo
+
+  useradd -m -G wheel andrew
+  passwd andrew
+  EDITOR=nano visudo        # uncomment: %wheel ALL=(ALL:ALL) ALL
+
+  # make that user the default login
+  printf '[user]\ndefault=andrew\n' >> /etc/wsl.conf
+
+  Then run wsl --terminate archlinux from Windows, reopen Arch, and install
+  an AUR helper as your user:
+
+  git clone https://aur.archlinux.org/yay-bin.git
+  cd yay-bin && makepkg -si
+
+  After that, yay -S <pkg> works like it does on normal Arch.
