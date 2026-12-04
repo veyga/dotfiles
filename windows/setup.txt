@@ -2,29 +2,6 @@ tip: reload ps1 with this: . $PROFILE
 Swap scroll dir mouse AND trackpad via settings UI
 keyboard settings: make copilot the right control button
 
-unintall copilot:
-  Commands to remove both:
-
-  # 1. Close the running Copilot processes
-  Stop-Process -Name copilotapp, copilotapphost -Force
-
-  # 2. Uninstall the Copilot app (installed for all users, so expect a UAC prompt)
-  winget uninstall --id "ARP\Machine\X86\Microsoft Copilot"
-
-  # 3. Uninstall Microsoft 365 Copilot
-  winget uninstall --id Microsoft.365Copilot
-
-  # 4. Check: this should list nothing
-  winget list --name Copilot
-  Get-Process copilotapp* -ErrorAction SilentlyContinue
-
-  If step 2 fails, run its uninstaller directly:
-
-  & "C:\Program Files (x86)\Microsoft\Copilot\Application\158.0.4370.45\Installer\copilot_setup.exe" --uninstall --system-level
-  --force-uninstall
-
-winget uninstall Microsoft.OneDrive
-
 Enable developer mode: Settings → System → Advanced → For developers → Developer Mode.
 Same menu, enable powershell execution
 enable sudo
@@ -38,19 +15,21 @@ irm get.scoop.sh | iex
 scoop install git
 git config --global core.autocrlf input
 
-winget install Google.Chrome
-winget install Github.Cli
-winget install Microsoft.Powershell
-Make 7 the default in Windows Terminal (the default terminal on Windows 11):
+Make powershell 7 (installed by setup.ps1, below) the default in Windows Terminal (the default terminal on Windows 11):
 
 Open Windows Terminal and press Ctrl + , to open Settings.
 Under Startup → Default profile, pick PowerShell (not "Windows PowerShell").
 Click Save.
 
 
-setup chrome + 1pass
+setup browser + 1pass (edge for now; setup.ps1 installs chrome)
 set up ssh key, download dotfiles
 git clone git@github.com:veyga/dotfiles.git
+
+remove copilot/onedrive, winget installs (chrome, gh, pwsh 7, firefox dev),
+registry tweaks (.reg files, browser autostart, win key, lock toggle):
+& "$HOME\dotfiles\windows\setup.ps1"
+(then sign out and back in for the win key change)
 New-Item -ItemType SymbolicLink -Path "$HOME\.gitconfig" -Target "$HOME\dotfiles\.gitconfig" -Force
 scoop install vim
 New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
@@ -94,55 +73,10 @@ New-Item -ItemType Directory -Force "$HOME\.terminfo\74"
 Copy-Item "$HOME\scoop\apps\git\current\usr\share\terminfo\73\screen-256color" "$HOME\.terminfo\74\tmux-256color"
 
 
-************* DISABLE DEFAULT WIN STUFF *****************
-reg import "$HOME\dotfiles\windows\startup-and-unlock.reg"
-(run as admin)
-Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\startup-and-unlock.reg`""
-
-browser autostart (Edge/Firefox/Chrome add themselves to the Run key; no admin needed).
-Marks each disabled like Task Manager's Startup apps toggle, so it stays off
-even if the browser re-adds the entry. Re-run after installing a browser:
-$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$approved = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
-(Get-ItemProperty $run).PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' -and $_.Value -match 'firefox|chrome|msedge' } | ForEach-Object {
-    Set-ItemProperty $approved -Name $_.Name -Type Binary -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0))
-    Remove-ItemProperty $run -Name $_.Name
-    "disabled $($_.Name)"
-}
-
-hide recycle bin from desktop (no admin needed):
-reg import "$HOME\dotfiles\windows\no-recycle-bin-desktop.reg"
-then F5 on the desktop, or: Stop-Process -Name explorer (it restarts itself)
-still openable via shell:RecycleBinFolder in Explorer / Win+R
-(UI equivalent: Settings → Personalization → Themes → Desktop icon settings → untick Recycle Bin)
-reload after change
-Stop-Process -Name explorer -Force
-
-
-reg import "$HOME\dotfiles\windows\free-win-key.reg"
-(run as admin)
-Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\free-win-key.reg`""
-
-(then sign out and back in)
-if perms/admin issues do this:
-powershell
-# 1. Get your own SID while you're still andre
-$sid = (whoami /user /fo csv | ConvertFrom-Csv).SID
-
-# 2. Make a copy of the .reg that targets your profile instead of "current user"
-(Get-Content .\free-win-key.reg) -replace 'HKEY_CURRENT_USER', "HKEY_USERS\$sid" |
-    Set-Content .\free-win-key-sid.reg -Encoding Unicode
-
-    # 3. Import it as admin: UAC will ask for the admin username/password
-    Start-Process pwsh -Verb RunAs -ArgumentList "-NoExit -Command reg import '$PWD\free-win-ke
-
-At step 3, enter the admin account's credentials in the UAC prompt. An elevated window opens and should print "The operation completed successfully." You can close that window afterwards.
-
-Then check, still as yourself:
-reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoWinKeys
-reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableLockWorkstation
-************* DISABLE WIN KEY *****************
+registry tweaks are in setup.ps1 (above). Notes:
+- recycle bin hidden from desktop is still openable via shell:RecycleBinFolder
+  in Explorer / Win+R
+- re-run setup.ps1 after installing a browser, to turn off its autostart
 
 scoop install fnm
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
@@ -225,8 +159,6 @@ autohide taskbar:
 Settings → Personalization → Taskbar → Taskbar behaviors → "Automatically
 hide the taskbar"
 
-winget install Mozilla.Firefox.DeveloperEdition
-
 fyi:
 win + ctrl + s saves new state
 this loads it (runs automatically on boot):
@@ -255,7 +187,7 @@ power button still doesn't actually lock
      for more access than allow-lock-toggle.ps1 grants; and with
      DisableLockWorkstation=1, sleep signed out instead of locking. keys.ahk
      now lifts the policy on screen-off/suspend. Needs allow-lock-toggle.ps1
-     run once.
+     run once (setup.ps1 runs it).
      Waking within 15 min of sleep skips the password on purpose
      (DelayLockInterval = 900, the default).
 ctrl+alt+l should lock
@@ -320,19 +252,19 @@ admin_help:
   - every New-Item -ItemType SymbolicLink: Windows only allows symlinks as
     admin or with developer mode on. With developer mode on, they work from
     a normal shell; without it, every one fails
-  - copilot uninstall step 2 (and the copilot_setup.exe fallback): it's
-    installed for all users
-  - startup-and-unlock.reg: the HKEY_LOCAL_MACHINE parts (edge policies,
-    lock screen widgets) need admin; the HKEY_CURRENT_USER parts don't
-  - free-win-key.reg: it's in HKCU, but under Policies, which ordinary
-    users can't write to (hence the SID workaround)
-  - allow-lock-toggle.ps1: elevates itself to change permissions on that
-    same Policies\System key
+  - setup.ps1, for these parts (it asks for admin itself, with UAC):
+    - the copilot app uninstall: it's installed for all users
+    - startup-and-unlock.reg, no-onedrive.reg: the HKEY_LOCAL_MACHINE
+      parts need admin; the HKEY_CURRENT_USER parts don't
+    - free-win-key.reg: it's in HKCU, but under Policies, which ordinary
+      users can't write to (hence the SID workaround in setup.ps1)
+    - allow-lock-toggle.ps1: changes permissions on that same
+      Policies\System key
   - WSL (arch/ubuntu): turning on WSL needs admin. Once it's on, installing
     a distro and everything inside it (including sudo in linux) doesn't
     need windows admin
 
-  PROBABLY NEEDS ADMIN: winget installs
+  PROBABLY NEEDS ADMIN: winget installs (in setup.ps1)
   - chrome, powershell 7, github cli, firefox dev edition usually install
     for all users and show a UAC prompt
   - some can install for just your user with --scope user, depending on
@@ -346,7 +278,7 @@ admin_help:
   - setup-komorebi.ps1 (per-user env vars and startup shortcuts only)
   - Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
   - setup-filetypes-vim.ps1 (writes only to HKCU)
-  - no-recycle-bin-desktop.reg and the browser autostart block
+  - no-recycle-bin-desktop.reg and the browser autostart step (in setup.ps1)
   - fnm/node/npm, uv/python, zvm, go, luarocks
   - the $PROFILE Set-Content line and the terminfo copy
   - settings UI changes: taskbar autohide, scroll direction, personalization
