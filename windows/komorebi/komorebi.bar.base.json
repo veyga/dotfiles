@@ -42,13 +42,36 @@
       "Applications": {
         "enable": true,
         "items": [
-          { "name": "Bluetooth", "icon": "$Env:KOMOREBI_CONFIG_HOME/icons/bluetooth-off.png", "command": "explorer.exe ms-settings:bluetooth" }
+          {
+            "name": "Bluetooth",
+            "icon": "$Env:KOMOREBI_CONFIG_HOME/icons/bluetooth-off.png",
+            "command": "explorer.exe ms-settings:bluetooth"
+          }
         ]
       }
     },
-    { "Network": { "enable": true, "show_activity": false, "show_total_activity": false, "show_default_interface": true } },
+    {
+      "Network": {
+        "enable": true,
+        "show_activity": false,
+        "show_total_activity": false,
+        "show_default_interface": true
+      }
+    },
     { "Battery": { "enable": true } },
-    { "Date": { "enable": true, "format": { "Custom": "%a %b %-d" } } },
-    { "Time": { "enable": true, "format": "TwelveHourWithoutSeconds" } }
+    {
+      "Date": {
+        "enable": true,
+        "label_prefix": "None",
+        "format": { "Custom": "%a %b %-d" }
+      }
+    },
+    {
+      "Time": {
+        "enable": true,
+        "label_prefix": "None",
+        "format": "TwelveHourWithoutSeconds"
+      }
+    }
   ]
 }
