@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+; Hide the Recycle Bin icon from the desktop (same as unticking it in
+; Settings > Personalization > Themes > Desktop icon settings).
+; Import (no admin needed), then restart Explorer or press F5 on the desktop:
+;   reg import "$HOME\dotfiles\windows\no-recycle-bin-desktop.reg"
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel]
+"{645FF040-5081-101B-9F08-00AA002F954E}"=dword:00000001
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu]
+"{645FF040-5081-101B-9F08-00AA002F954E}"=dword:00000001

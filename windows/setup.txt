@@ -99,6 +99,14 @@ reg import "$HOME\dotfiles\windows\no-edge-autostart.reg"
 (run as admin)
 Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\no-edge-autostart.reg`""
 
+hide recycle bin from desktop (no admin needed):
+reg import "$HOME\dotfiles\windows\no-recycle-bin-desktop.reg"
+then F5 on the desktop, or: Stop-Process -Name explorer (it restarts itself)
+still openable via shell:RecycleBinFolder in Explorer / Win+R
+(UI equivalent: Settings → Personalization → Themes → Desktop icon settings → untick Recycle Bin)
+reload after change
+Stop-Process -Name explorer -Force
+
 
 reg import "$HOME\dotfiles\windows\free-win-key.reg"
 (run as admin)
