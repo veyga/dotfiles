@@ -11,6 +11,7 @@ Enable developer mode: Settings → System → Advanced → For developers → D
 Same menu, enable powershell execution
 enable sudo
 
+(RemoteSigned runs any script you wrote yourself and requires scripts downloaded from the internet to be signed. If you downloaded a script and you trust it, Unblock-File removes the downloaded flag)
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 install scoop:
@@ -33,6 +34,7 @@ git clone git@github.com:veyga/dotfiles.git
 
 remove copilot/onedrive, winget installs (chrome, gh, pwsh 7, firefox dev),
 System Protection/restore point (system-protection.ps1),
+Dell keyboard backlight timeout 1m (dell-keyboard-backlight.ps1),
 registry tweaks (registry\*.ps1, browser autostart, win key, lock toggle):
 & "$HOME\dotfiles\windows\scripts\setup.ps1"
 (then sign out and back in for the win key change)
@@ -277,6 +279,7 @@ admin_help:
     - the copilot app uninstall: it's installed for all users
     - system-protection.ps1: turns on System Restore for C: (5% max) and
       makes a restore point
+    - dell-keyboard-backlight.ps1: BIOS settings, via Dell's WMI interface
     - registry\startup-and-unlock.ps1, registry\no-onedrive.ps1: the
       HKEY_LOCAL_MACHINE parts need admin; the HKEY_CURRENT_USER parts don't
     - registry\free-win-key.ps1: it's in HKCU, but under Policies, which

@@ -84,7 +84,7 @@ if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
         "disabled autostart: $($_.Name)"
     }
 
-Write-Step 'System Protection + registry: admin (one UAC prompt)'
+Write-Step 'System Protection, registry, Dell backlight: admin (one UAC prompt)'
 # These write HKLM policies, or HKCU keys under Policies that a normal user
 # can't write. The elevated shell may run as a different (admin) account,
 # where HKCU would be that account's, so point them at this user's hive.
@@ -98,6 +98,8 @@ $command = @(
     foreach ($name in 'startup-and-unlock', 'free-win-key', 'no-onedrive') {
         "    & '$reg\$name.ps1' -UserHive '$hive'"
     }
+    # BIOS setting; skips itself on non-Dell machines.
+    "    & '$PSScriptRoot\dell-keyboard-backlight.ps1'"
     '    Start-Sleep 3'
     '} catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Press Enter to close'' }'
 ) -join "`n"
