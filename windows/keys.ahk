@@ -14,16 +14,61 @@ Esc::CapsLock
 ;*F23::Send "{Blind}{LShift up}{LWin up}{RCtrl down}"
 ;*F23 up::Send "{Blind}{RCtrl up}"
 
-; Ctrl+Alt+L locks the computer.
+; --- locking, with Win+L kept free --------------------------------------------
 ; Win+L is freed via the DisableLockWorkstation policy, but that policy blocks
-; ALL locking, so briefly lift it, lock, then put it back.
+; ALL locking: Ctrl+Alt+L, and also sleep/lid/power button, where Windows
+; signs you out instead of locking (closing every window). So the policy is
+; lifted only around those moments.
+
+; allow-lock-toggle.ps1 grants only QueryValues+SetValue on the key. RegWrite
+; asks for more (KEY_WRITE) and gets "access denied", so open it with
+; KEY_SET_VALUE alone.
+SetLockingAllowed(allowed) {
+    hKey := 0
+    ; -2147483647 = HKEY_CURRENT_USER (0x80000001, sign-extended for 64-bit)
+    if DllCall("advapi32\RegOpenKeyExW", "Ptr", -2147483647
+            , "Str", "Software\Microsoft\Windows\CurrentVersion\Policies\System"
+            , "UInt", 0, "UInt", 0x0002, "Ptr*", &hKey) != 0
+        return false
+    val := Buffer(4)
+    NumPut("UInt", allowed ? 0 : 1, val)
+    r := DllCall("advapi32\RegSetValueExW", "Ptr", hKey, "Str", "DisableLockWorkstation"
+            , "UInt", 0, "UInt", 4, "Ptr", val, "UInt", 4)
+    DllCall("advapi32\RegCloseKey", "Ptr", hKey)
+    return r = 0
+}
+
+; Ctrl+Alt+L locks the computer: lift the policy, lock, put it back.
 ^!l::
 {
-    key := "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System"
-    RegWrite 0, "REG_DWORD", key, "DisableLockWorkstation"
+    if !SetLockingAllowed(true) {
+        TrayTip "Can't change DisableLockWorkstation: run allow-lock-toggle.ps1", "keys.ahk"
+        return
+    }
     DllCall("LockWorkStation")
     Sleep 1000
-    RegWrite 1, "REG_DWORD", key, "DisableLockWorkstation"
+    SetLockingAllowed(false)
+}
+
+; Sleep/lid/power button: allow locking when the screen turns off or the
+; machine suspends, so Windows locks instead of signing out; block it again
+; when the screen comes back on (by then the session is already locked).
+SetLockingAllowed(false)   ; in case the script last exited with it allowed
+displayGuid := Buffer(16)
+DllCall("ole32\CLSIDFromString", "Str", "{6FE69556-704A-47A0-8F24-C28D936FDA47}", "Ptr", displayGuid) ; GUID_CONSOLE_DISPLAY_STATE
+DllCall("RegisterPowerSettingNotification", "Ptr", A_ScriptHwnd, "Ptr", displayGuid, "UInt", 0, "Ptr")
+OnMessage(0x218, OnPowerBroadcast)   ; WM_POWERBROADCAST
+
+OnPowerBroadcast(wParam, lParam, *) {
+    if wParam = 0x4                  ; PBT_APMSUSPEND
+        SetLockingAllowed(true)
+    else if wParam = 0x8013 {        ; PBT_POWERSETTINGCHANGE: display state
+        state := NumGet(lParam, 20, "UInt")   ; 0 off, 1 on, 2 dimmed
+        if state = 0
+            SetLockingAllowed(true)
+        else if state = 1
+            SetLockingAllowed(false)
+    }
 }
 
 ; Win+N: new window of the focused app, like Cmd+N on macOS. Taking it here

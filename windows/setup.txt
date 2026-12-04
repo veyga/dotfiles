@@ -95,9 +95,21 @@ Copy-Item "$HOME\scoop\apps\git\current\usr\share\terminfo\73\screen-256color" "
 
 
 ************* DISABLE DEFAULT WIN STUFF *****************
-reg import "$HOME\dotfiles\windows\no-edge-autostart.reg"
+reg import "$HOME\dotfiles\windows\startup-and-unlock.reg"
 (run as admin)
-Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\no-edge-autostart.reg`""
+Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "reg import `"$HOME\dotfiles\windows\startup-and-unlock.reg`""
+
+browser autostart (Edge/Firefox/Chrome add themselves to the Run key; no admin needed).
+Marks each disabled like Task Manager's Startup apps toggle, so it stays off
+even if the browser re-adds the entry. Re-run after installing a browser:
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$approved = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
+(Get-ItemProperty $run).PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' -and $_.Value -match 'firefox|chrome|msedge' } | ForEach-Object {
+    Set-ItemProperty $approved -Name $_.Name -Type Binary -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0))
+    Remove-ItemProperty $run -Name $_.Name
+    "disabled $($_.Name)"
+}
 
 hide recycle bin from desktop (no admin needed):
 reg import "$HOME\dotfiles\windows\no-recycle-bin-desktop.reg"
@@ -213,8 +225,6 @@ autohide taskbar:
 Settings → Personalization → Taskbar → Taskbar behaviors → "Automatically
 hide the taskbar"
 
-
-More browser (should solve the Ms Edge starts on boot/unlock):
 winget install Mozilla.Firefox.DeveloperEdition
 
 TODO:
@@ -236,3 +246,11 @@ right ctrl+tab doesn't behave same as left ctrl+tab in broswer
 
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock
+  -> fixed in keys.ahk (2026-12-04): Ctrl+Alt+L failed because RegWrite asks
+     for more access than allow-lock-toggle.ps1 grants; and with
+     DisableLockWorkstation=1, sleep signed out instead of locking. keys.ahk
+     now lifts the policy on screen-off/suspend. Needs allow-lock-toggle.ps1
+     run once.
+     Waking within 15 min of sleep skips the password on purpose
+     (DelayLockInterval = 900, the default).
+ctrl+alt+l should lock
