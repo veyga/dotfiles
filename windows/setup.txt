@@ -214,10 +214,14 @@ Settings → Personalization → Taskbar → Taskbar behaviors → "Automaticall
 hide the taskbar"
 
 
+More browser (should solve the Ms Edge starts on boot/unlock):
+winget install Mozilla.Firefox.DeveloperEdition
+
 TODO:
-komorebi tweaks
+komorebi launch config
 
 can't move psmux windows/panes to another session like tmux
+WSL?
 
 NICE TO HAVE:
 symlink 'settings' to file?
@@ -232,8 +236,3 @@ right ctrl+tab doesn't behave same as left ctrl+tab in broswer
 
 lock computer doesn't work (need to hit power button)
 power button still doesn't actually lock
-
-edge starts on unlock?
-
-
-komorebi: cmd + shift + num moves the whole stack to another workspace, not the app under highlight

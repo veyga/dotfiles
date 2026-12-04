@@ -58,6 +58,29 @@ Esc::CapsLock
 >^v::Send "{F13}"   ; Send lifts the held RCtrl for F13, then restores it
 #HotIf
 
+; F7 toggles the touchpad (external mice keep working).
+; Ctrl+Win+F24 is Windows 11's built-in precision-touchpad toggle; the state
+; it lands in is read back from the registry for the toast.
+F7::
+{
+    Send "^#{F24}"
+    Sleep 300
+    key := "HKCU\Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status"
+    try on := RegRead(key, "Enabled")
+    catch
+        on := -1
+    TrayTip on = -1 ? "Touchpad toggled" : on ? "Touchpad ON" : "Touchpad OFF", "keys.ahk", "Mute"
+    SetTimer HideTrayTip, -1000   ; Windows ignores toast duration; dismiss it ourselves
+}
+
+; Windows 10/11 only drop a toast early if the tray icon briefly disappears.
+HideTrayTip() {
+    TrayTip
+    A_IconHidden := true
+    Sleep 200
+    A_IconHidden := false
+}
+
 ; CommandPallete in powertoys launcher via Win+Space
 #Space::Send "#!{Space}"
 

@@ -128,6 +128,29 @@ if ($scoopScript) {
     }
 }
 
+# winget has no "no desktop shortcut" option, so after an install or upgrade
+# delete any .lnk that appeared on the desktop (yours or the all-users one,
+# where machine-wide installers put theirs).
+$wingetExe = (Get-Command winget -CommandType Application -ErrorAction SilentlyContinue).Source
+if ($wingetExe) {
+    function winget {
+        $desktops = @([Environment]::GetFolderPath('Desktop'),
+                      [Environment]::GetFolderPath('CommonDesktopDirectory'))
+        $before = @(Get-ChildItem $desktops -Filter *.lnk -ErrorAction SilentlyContinue).FullName
+        & $wingetExe @args
+        $status = $LASTEXITCODE
+        if ($args[0] -in 'install', 'add', 'upgrade', 'update') {
+            Get-ChildItem $desktops -Filter *.lnk -ErrorAction SilentlyContinue |
+                Where-Object FullName -notin $before |
+                ForEach-Object {
+                    try { Remove-Item $_.FullName -ErrorAction Stop; "Removed desktop shortcut: $($_.Name)" }
+                    catch { Write-Warning "Couldn't remove $($_.FullName): $($_.Exception.Message)" }
+                }
+        }
+        $global:LASTEXITCODE = $status
+    }
+}
+
 # Like scripts/kittyfont: `alacrittyfont 14` sets this machine's Alacritty font
 # size. alacritty.toml imports the (git-ignored) file and live-reloads it.
 function alacrittyfont {
