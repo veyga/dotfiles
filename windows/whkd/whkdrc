@@ -1,6 +1,6 @@
 .shell pwsh
 
-# Mod key is Win. Needs free-win-key.reg imported so Win+L doesn't lock.
+# Mod key is Win. Needs registry\free-win-key.ps1 run so Win+L doesn't lock.
 
 # win + shift + r to reload changes from this file
 

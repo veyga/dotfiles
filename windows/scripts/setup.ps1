@@ -1,18 +1,21 @@
 # UNTESTED. An attempt to clean up setup.txt: this would replace its winget
-# and registry commands (copilot/onedrive removal, winget installs, the .reg
-# imports, the browser autostart block). Scoop installs, symlinks and Settings
-# UI steps are still done by hand from setup.txt.
+# and registry commands (copilot/onedrive removal, winget installs, the
+# registry\*.ps1 tweaks, the browser autostart block). Scoop installs,
+# symlinks and Settings UI steps are still done by hand from setup.txt.
+#
+# Before changing the registry it exports every key it will change to
+# $HOME\registry-backups\<date>_<time>\ (registry\backup.ps1), and stops if
+# that fails.
 #
 # Run from a normal (not admin) shell; it asks for admin once, for the parts
 # that need it. Works in Windows PowerShell 5.1 too, since PowerShell 7 is one
 # of the things it installs:
-#   & "$HOME\dotfiles\windows\setup.ps1"
+#   & "$HOME\dotfiles\windows\scripts\setup.ps1"
 #
-# Safe to re-run: installed packages are skipped, and the registry imports
-# just set the same values again.
+# Safe to re-run: installed packages are skipped, and the registry scripts
+# just set the same values again (each run makes a new backup).
 
 $ErrorActionPreference = 'Stop'
-$dot = "$HOME\dotfiles\windows"
 
 function Write-Step([string]$text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 
@@ -59,8 +62,13 @@ foreach ($id in 'Google.Chrome', 'GitHub.cli', 'Microsoft.PowerShell', 'Mozilla.
 
 # ---------------------------------------------------------------- registry
 
+$reg = "$PSScriptRoot\registry"
+
+Write-Step 'Registry: back up the keys this changes'
+& "$reg\backup.ps1"   # throws on failure, so nothing below runs
+
 Write-Step 'Registry: current user (no admin)'
-reg import "$dot\no-recycle-bin-desktop.reg"
+& "$reg\no-recycle-bin-desktop.ps1"
 
 # Browsers add themselves to the Run key. Mark each disabled like Task
 # Manager's Startup apps toggle, so it stays off even if the browser re-adds
@@ -77,30 +85,27 @@ if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
     }
 
 Write-Step 'Registry: admin (one UAC prompt)'
-# These files write HKLM policies, or HKCU keys under Policies that a normal
-# user can't write. The elevated shell may run as a different (admin)
-# account, where HKEY_CURRENT_USER would be that account's, so point the HKCU
-# parts at this user's SID instead (the workaround from setup.txt).
+# These write HKLM policies, or HKCU keys under Policies that a normal user
+# can't write. The elevated shell may run as a different (admin) account,
+# where HKCU would be that account's, so point them at this user's hive.
 $sid = ([Security.Principal.WindowsIdentity]::GetCurrent()).User.Value
-$tmp = Join-Path ([IO.Path]::GetTempPath()) 'dotfiles-setup'
-New-Item -ItemType Directory -Force $tmp | Out-Null
-
-$adminFiles = 'startup-and-unlock.reg', 'free-win-key.reg', 'no-onedrive.reg'
-$imports = foreach ($name in $adminFiles) {
-    $out = Join-Path $tmp $name
-    (Get-Content "$dot\$name") -replace 'HKEY_CURRENT_USER', "HKEY_USERS\$sid" |
-        Set-Content $out -Encoding Unicode
-    "reg import '$out'"
-}
+$hive = "Registry::HKEY_USERS\$sid"
+$command = @(
+    '$ErrorActionPreference = ''Stop'''
+    'try {'
+    foreach ($name in 'startup-and-unlock', 'free-win-key', 'no-onedrive') {
+        "    & '$reg\$name.ps1' -UserHive '$hive'"
+    }
+    '    Start-Sleep 3'
+    '} catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Press Enter to close'' }'
+) -join "`n"
+$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
 $shell = (Get-Process -Id $PID).Path   # pwsh or powershell, whichever runs this
-$command = ($imports -join '; ') + '; Start-Sleep 3'
-Start-Process $shell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', $command
+Start-Process $shell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
 
 # Lets keys.ahk toggle DisableLockWorkstation without admin (Ctrl+Alt+L lock).
 # It elevates itself (a second UAC prompt) unless that's already been done.
-& "$dot\allow-lock-toggle.ps1"
-
-Remove-Item $tmp -Recurse -Force
+& "$PSScriptRoot\allow-lock-toggle.ps1"
 
 Write-Step 'Check'
 reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' /v NoWinKeys
@@ -108,4 +113,4 @@ reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System' /v Di
 
 Write-Step 'Restart Explorer to apply'
 Stop-Process -Name explorer -Force   # it restarts itself
-"Done. Sign out and back in for the Win key change (free-win-key.reg)."
+"Done. Sign out and back in for the Win key change (registry\free-win-key.ps1)."

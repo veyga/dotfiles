@@ -32,13 +32,15 @@ set up ssh key, download dotfiles
 git clone git@github.com:veyga/dotfiles.git
 
 remove copilot/onedrive, winget installs (chrome, gh, pwsh 7, firefox dev),
-registry tweaks (.reg files, browser autostart, win key, lock toggle):
-& "$HOME\dotfiles\windows\setup.ps1"
+registry tweaks (registry\*.ps1, browser autostart, win key, lock toggle):
+& "$HOME\dotfiles\windows\scripts\setup.ps1"
 (then sign out and back in for the win key change)
+it backs up every registry key it changes first, to
+$HOME\registry-backups\<date>_<time>\ (README.txt there has restore commands)
 New-Item -ItemType SymbolicLink -Path "$HOME\.gitconfig" -Target "$HOME\dotfiles\.gitconfig" -Force
 scoop install vim
 New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
-& "$HOME\dotfiles\windows\setup-filetypes-vim.ps1"
+& "$HOME\dotfiles\windows\scripts\setup-filetypes-vim.ps1"
 
 Settings/Personalization
 remove weather widget
@@ -55,7 +57,7 @@ Invoke-Item "$HOME\dotfiles\windows\keys.ahk"
 use powertoys instead of akhd???
 
 Glazewm/komorebi:
-& "$HOME\dotfiles\windows\setup-komorebi.ps1"
+& "$HOME\dotfiles\windows\scripts\setup-komorebi.ps1"
 
 you can reload/restart komorebi-bar with win+shift+b
 win+shift+r reloads all of komorebi?
@@ -81,7 +83,14 @@ New-Item -ItemType Directory -Force "$HOME\.terminfo\74"
 Copy-Item "$HOME\scoop\apps\git\current\usr\share\terminfo\73\screen-256color" "$HOME\.terminfo\74\tmux-256color"
 
 
-registry tweaks are in setup.ps1 (above). Notes:
+registry tweaks are scripts in windows\scripts\registry\, run by setup.ps1 (above).
+Notes:
+- each one also runs on its own (comment at its top says whether it needs
+  an admin shell), e.g.:
+  & "$HOME\dotfiles\windows\scripts\registry\no-recycle-bin-desktop.ps1"
+  back up first if running one by hand:
+  & "$HOME\dotfiles\windows\scripts\registry\backup.ps1"
+- a script that writes to a new key needs that key added to backup.ps1
 - recycle bin hidden from desktop is still openable via shell:RecycleBinFolder
   in Explorer / Win+R
 - re-run setup.ps1 after installing a browser, to turn off its autostart
@@ -171,6 +180,9 @@ fyi:
 win + ctrl + s saves new state
 this loads it (runs automatically on boot):
 & "$Env:KOMOREBI_CONFIG_HOME\session.ps1" restore
+
+scoop install bat tar less sed grep
+scoop install gawk
 
 TODO:
 can't move psmux windows/panes to another session like tmux. 
@@ -262,10 +274,11 @@ admin_help:
     a normal shell; without it, every one fails
   - setup.ps1, for these parts (it asks for admin itself, with UAC):
     - the copilot app uninstall: it's installed for all users
-    - startup-and-unlock.reg, no-onedrive.reg: the HKEY_LOCAL_MACHINE
-      parts need admin; the HKEY_CURRENT_USER parts don't
-    - free-win-key.reg: it's in HKCU, but under Policies, which ordinary
-      users can't write to (hence the SID workaround in setup.ps1)
+    - registry\startup-and-unlock.ps1, registry\no-onedrive.ps1: the
+      HKEY_LOCAL_MACHINE parts need admin; the HKEY_CURRENT_USER parts don't
+    - registry\free-win-key.ps1: it's in HKCU, but under Policies, which
+      ordinary users can't write to (hence -UserHive with the SID in
+      setup.ps1)
     - allow-lock-toggle.ps1: changes permissions on that same
       Policies\System key
   - WSL (arch/ubuntu): turning on WSL needs admin. Once it's on, installing
@@ -286,7 +299,8 @@ admin_help:
   - setup-komorebi.ps1 (per-user env vars and startup shortcuts only)
   - Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
   - setup-filetypes-vim.ps1 (writes only to HKCU)
-  - no-recycle-bin-desktop.reg and the browser autostart step (in setup.ps1)
+  - registry\no-recycle-bin-desktop.ps1, registry\backup.ps1 and the
+    browser autostart step (in setup.ps1)
   - fnm/node/npm, uv/python, zvm, go, luarocks
   - the $PROFILE Set-Content line and the terminfo copy
   - settings UI changes: taskbar autohide, scroll direction, personalization

@@ -3,7 +3,7 @@
 # disable it again (keeping Win+L free).
 #
 # Run once from a normal shell; it elevates itself:
-#   & "$HOME\dotfiles\windows\allow-lock-toggle.ps1"
+#   & "$HOME\dotfiles\windows\scripts\allow-lock-toggle.ps1"
 
 param([string]$Sid)
 
