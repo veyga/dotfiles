@@ -2,7 +2,7 @@
 
 # Mod key is Win. Needs free-win-key.reg imported so Win+L doesn't lock.
 
-# win + shift + r to reload changes from this
+# win + shift + r to reload changes from this file
 
 # --- komorebi / whkd ----------------------------------------------------
 win + shift + c         : komorebic replace-configuration "$Env:KOMOREBI_CONFIG_HOME\komorebi.json"
@@ -11,7 +11,7 @@ win + shift + b         : taskkill /f /im komorebi-bar.exe; Start-Process komore
 win + shift + e         : komorebic stop --whkd --bar
 
 # --- apps ---------------------------------------------------------------
-win + return            : Start-Process alacritty
+# win + return            : Start-Process alacritty
 win + shift + q         : komorebic close
 
 # --- focus ----------------------------------------------------------------
@@ -38,6 +38,7 @@ win + s                 : komorebic stack-all
 win + e                 : komorebic unstack-all
 win + u                 : komorebic unstack
 win + v                 : komorebic toggle-window-container-behaviour
+win + a                 : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" select
 
 # --- window state ---------------------------------------------------------
 win + f                 : komorebic toggle-monocle
@@ -61,14 +62,14 @@ win + 8                 : komorebic focus-workspace 7
 win + 9                 : komorebic focus-workspace 8
 win + 0                 : komorebic focus-workspace 9
 
-# move window and follow it (like --focus-follows-window)
-win + shift + 1         : komorebic move-to-workspace 0
-win + shift + 2         : komorebic move-to-workspace 1
-win + shift + 3         : komorebic move-to-workspace 2
-win + shift + 4         : komorebic move-to-workspace 3
-win + shift + 5         : komorebic move-to-workspace 4
-win + shift + 6         : komorebic move-to-workspace 5
-win + shift + 7         : komorebic move-to-workspace 6
-win + shift + 8         : komorebic move-to-workspace 7
-win + shift + 9         : komorebic move-to-workspace 8
-win + shift + 0         : komorebic move-to-workspace 9
+# move only the focused window and follow it; after win + a, the whole stack
+win + shift + 1         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 0
+win + shift + 2         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 1
+win + shift + 3         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 2
+win + shift + 4         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 3
+win + shift + 5         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 4
+win + shift + 6         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 5
+win + shift + 7         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 6
+win + shift + 8         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 7
+win + shift + 9         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 8
+win + shift + 0         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" move 9
