@@ -56,8 +56,8 @@ use powertoys instead of akhd???
 Glazewm/komorebi:
 & "$HOME\dotfiles\windows\setup-komorebi.ps1"
 
-you can reload komorebi-bar with win+shift+b
-win+shoft+r reloads all of komorebi?
+you can reload/restart komorebi-bar with win+shift+b
+win+shift+r reloads all of komorebi?
 
 
 setup dmenu alternative:

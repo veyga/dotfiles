@@ -21,9 +21,10 @@ komorebic fetch-app-specific-configuration
 # At login, keep the bar's Bluetooth icon in step with the connection state.
 # It also writes komorebi.bar.json (gitignored) from komorebi.bar.base.json,
 # so start it now, before the bar, and wait for the file to appear.
+# Windows PowerShell, not pwsh: it reads the radio's state through WinRT.
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut(
     "$([Environment]::GetFolderPath('Startup'))\komorebi-bluetooth.lnk")
-$lnk.TargetPath = (Get-Command pwsh).Source
+$lnk.TargetPath = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 $lnk.Arguments = "-NoProfile -WindowStyle Hidden -File `"$dot\komorebi\bluetooth.ps1`""
 $lnk.WindowStyle = 7   # minimized
 $lnk.Save()
