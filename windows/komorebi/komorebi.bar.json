@@ -38,6 +38,14 @@
     }
   ],
   "right_widgets": [
+    {
+      "Applications": {
+        "enable": true,
+        "items": [
+          { "name": "Bluetooth", "icon": "󰂯", "command": "explorer.exe ms-settings:bluetooth" }
+        ]
+      }
+    },
     { "Network": { "enable": true, "show_activity": false, "show_total_activity": false, "show_default_interface": true } },
     { "Battery": { "enable": true } },
     { "Date": { "enable": true, "format": { "Custom": "%a %b %-d" } } },
