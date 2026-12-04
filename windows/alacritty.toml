@@ -17,6 +17,7 @@ osc52 = "OnlyCopy"  # tmux/psmux may set the clipboard, but not read it
 # can tell apart, and F13 sends the Ctrl+V character (0x16).
 # The Copilot key (remapped to Right Ctrl in Windows settings) also holds
 # LWin+LShift, so F13 arrives as Shift+Super+F13 from it.
+# Full explanation of the Right Ctrl+V setup: comment above `>^v` in keys.ahk.
 # Copying from tmux/psmux reaches the clipboard via OSC 52 (set-clipboard on).
 [keyboard]
 bindings = [

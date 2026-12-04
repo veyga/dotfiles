@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/v0.1.41/schema.bar.json",
+  "monitor": {
+    "index": 0,
+    "work_area_offset": { "left": 0, "top": 32, "right": 0, "bottom": 32 }
+  },
+  "height": 32,
+  "padding": { "horizontal": 10, "vertical": 2 },
+  "font_family": "DejaVuSansM Nerd Font",
+  "font_size": 12,
+  "theme": {
+    "palette": "Custom",
+    "accent": "Base0E",
+    "colours": {
+      "base_00": "#2f343f",
+      "base_01": "#383d49",
+      "base_02": "#434a59",
+      "base_03": "#676e7d",
+      "base_04": "#9aa1ad",
+      "base_05": "#f3f4f5",
+      "base_06": "#f3f4f5",
+      "base_07": "#ffffff",
+      "base_08": "#e06c75",
+      "base_09": "#d19a66",
+      "base_0a": "#e5c07b",
+      "base_0b": "#98c379",
+      "base_0c": "#56b6c2",
+      "base_0d": "#681fde",
+      "base_0e": "#de1fcf",
+      "base_0f": "#be5046"
+    }
+  },
+  "left_widgets": [
+    {
+      "Komorebi": {
+        "workspaces": { "enable": true, "hide_empty_workspaces": true }
+      }
+    }
+  ],
+  "right_widgets": [
+    { "Network": { "enable": true, "show_activity": false, "show_total_activity": false, "show_default_interface": true } },
+    { "Battery": { "enable": true } },
+    { "Date": { "enable": true, "format": { "Custom": "%a %b %-d" } } },
+    { "Time": { "enable": true, "format": "TwelveHourWithoutSeconds" } }
+  ]
+}

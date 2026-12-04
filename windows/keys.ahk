@@ -40,9 +40,20 @@ Esc::CapsLock
     }
 }
 
-; Alacritty: Left Ctrl+V pastes (alacritty.toml), Right Ctrl+V reaches the
-; program as a raw Ctrl+V (vim visual block). Alacritty can't tell the two
-; Ctrls apart, so send F13 instead; alacritty.toml maps F13 to Ctrl+V (0x16).
+; Left Ctrl+V vs Right Ctrl+V in Alacritty
+;   Left Ctrl+V  -> Alacritty pastes the clipboard (binding in alacritty.toml).
+;   Right Ctrl+V -> the program gets a raw Ctrl+V: visual block in vim/nvim,
+;                   rectangle select in psmux copy mode.
+; How: Alacritty can't tell left and right Ctrl apart, so this hotkey sends
+; F13 (no physical F13 key exists) and alacritty.toml maps F13 to the Ctrl+V
+; character (chars = "\u0016").
+; Gotchas found while setting it up:
+;   - "Right Ctrl" is the Copilot key, remapped in Windows settings. It holds
+;     LWin+LShift(+F23) as well as RCtrl, so F13 reaches Alacritty as
+;     Shift+Win+F13: alacritty.toml binds F13 with those modifiers too.
+;   - Alacritty windows that are already open don't reload alacritty.toml
+;     (it's symlinked), so test config changes in a new window.
+;   - Alt+Shift+K (KeyHistory, above) shows what keys actually arrive.
 #HotIf WinActive("ahk_exe alacritty.exe")
 >^v::Send "{F13}"   ; Send lifts the held RCtrl for F13, then restores it
 #HotIf

@@ -19,5 +19,5 @@ $env:WHKD_CONFIG_HOME     = "$dot\whkd"
 komorebic fetch-app-specific-configuration
 
 # Start at login, and start now
-komorebic enable-autostart --whkd
-komorebic start --whkd	    
+komorebic enable-autostart --whkd --bar
+komorebic start --whkd --bar	    
