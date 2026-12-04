@@ -42,7 +42,7 @@
       "Applications": {
         "enable": true,
         "items": [
-          { "name": "Bluetooth", "icon": "$Env:KOMOREBI_CONFIG_HOME/icons/bluetooth-on.png", "command": "explorer.exe ms-settings:bluetooth" }
+          { "name": "Bluetooth", "icon": "$Env:KOMOREBI_CONFIG_HOME/icons/bluetooth-off.png", "command": "explorer.exe ms-settings:bluetooth" }
         ]
       }
     },

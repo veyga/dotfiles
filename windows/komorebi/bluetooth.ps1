@@ -1,3 +1,7 @@
+# Writes komorebi.bar.json (gitignored) from komorebi.bar.base.json (tracked),
+# so the on/off state below never shows up in git. Edit the base file; the
+# change reaches the bar within $Interval seconds.
+#
 # Keeps the Bluetooth button in komorebi.bar.json in step with Bluetooth:
 # accent pink while a device is connected, grey otherwise (radio off, or on
 # with nothing connected; turning the radio off disconnects everything).
@@ -17,6 +21,7 @@ $mutex = [Threading.Mutex]::new($false, 'Local\komorebi-bar-bluetooth')
 if (-not $mutex.WaitOne(0)) { return }
 
 $dir = if ($env:KOMOREBI_CONFIG_HOME) { $env:KOMOREBI_CONFIG_HOME } else { $PSScriptRoot }
+$base = Join-Path $dir 'komorebi.bar.base.json'
 $bar = Join-Path $dir 'komorebi.bar.json'
 $icons = Join-Path $dir 'icons'
 
@@ -68,8 +73,9 @@ $pattern = '("name":\s*"Bluetooth",\s*"icon":\s*")[^"]*(")'
 
 while ($true) {
     $want = $states[(Test-BluetoothConnected) ? 'on' : 'off'].icon
-    $json = [IO.File]::ReadAllText($bar)
-    $new = [regex]::Replace($json, $pattern, { param($m) $m.Groups[1].Value + $want + $m.Groups[2].Value })
-    if ($new -ne $json) { [IO.File]::WriteAllText($bar, $new) }
+    $new = [regex]::Replace([IO.File]::ReadAllText($base), $pattern,
+        { param($m) $m.Groups[1].Value + $want + $m.Groups[2].Value })
+    $old = if (Test-Path $bar) { [IO.File]::ReadAllText($bar) }
+    if ($new -ne $old) { [IO.File]::WriteAllText($bar, $new) }
     Start-Sleep $Interval
 }

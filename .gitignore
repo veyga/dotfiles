@@ -8,6 +8,7 @@ pat.txt
 scripts/helmv2/
 terminals/kitty/device-specific.conf
 windows/alacritty-device-specific.toml
+windows/komorebi/komorebi.bar.json
 private/
 **/automatic_backups/*
 *.swp

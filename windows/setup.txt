@@ -1,4 +1,8 @@
 tip: reload ps1 with this: . $PROFILE
+startup programs are found here:
+C:\Users\andre\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
+
+SETUP.....:
 Swap scroll dir mouse AND trackpad via settings UI
 keyboard settings: make copilot the right control button
 
