@@ -23,7 +23,7 @@
     "unfocused": "#2f343f"
   },
   "stackbar": {
-    "mode": "OnStack",
+    "mode": "Always",
     "label": "Process",
     "height": 20,
     "tabs": {
