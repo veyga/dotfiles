@@ -114,6 +114,8 @@ function Update-SessionEnv {
         }
     }
 }
+# update existing sessions
+# . $PROFILE; refreshenv
 Set-Alias refreshenv Update-SessionEnv
 
 # Refresh automatically after scoop commands that can change the environment.

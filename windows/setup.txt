@@ -191,7 +191,15 @@ New-Item -ItemType SymbolicLink -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\do
 scoop bucket add nerd-fonts
 scoop install nerd-fonts/DejaVuSansMono-NF
 
+scoop install just
+
 scoop install rustup
+rustup --help
+if no path:
+. $PROFILE; refreshenv 
+then:
+rustup toolchain install stable
+
 
 autohide taskbar:
 Settings → Personalization → Taskbar → Taskbar behaviors → "Automatically
@@ -210,6 +218,8 @@ Powershell
 
 ISSUES:
 ctrl+v doesn't put me in visual block mode in vim (when in normal mode)
+
+copy mode in psmux doesn't give me a cursor when in nvim
 
 right ctrl+tab doesn't behave same as left ctrl+tab in broswer
 
