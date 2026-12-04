@@ -32,6 +32,7 @@ set up ssh key, download dotfiles
 git clone git@github.com:veyga/dotfiles.git
 
 remove copilot/onedrive, winget installs (chrome, gh, pwsh 7, firefox dev),
+System Protection/restore point (system-protection.ps1),
 registry tweaks (registry\*.ps1, browser autostart, win key, lock toggle):
 & "$HOME\dotfiles\windows\scripts\setup.ps1"
 (then sign out and back in for the win key change)
@@ -274,6 +275,8 @@ admin_help:
     a normal shell; without it, every one fails
   - setup.ps1, for these parts (it asks for admin itself, with UAC):
     - the copilot app uninstall: it's installed for all users
+    - system-protection.ps1: turns on System Restore for C: (5% max) and
+      makes a restore point
     - registry\startup-and-unlock.ps1, registry\no-onedrive.ps1: the
       HKEY_LOCAL_MACHINE parts need admin; the HKEY_CURRENT_USER parts don't
     - registry\free-win-key.ps1: it's in HKCU, but under Policies, which

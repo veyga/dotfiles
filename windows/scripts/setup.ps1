@@ -84,7 +84,7 @@ if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
         "disabled autostart: $($_.Name)"
     }
 
-Write-Step 'Registry: admin (one UAC prompt)'
+Write-Step 'System Protection + registry: admin (one UAC prompt)'
 # These write HKLM policies, or HKCU keys under Policies that a normal user
 # can't write. The elevated shell may run as a different (admin) account,
 # where HKCU would be that account's, so point them at this user's hive.
@@ -93,6 +93,8 @@ $hive = "Registry::HKEY_USERS\$sid"
 $command = @(
     '$ErrorActionPreference = ''Stop'''
     'try {'
+    # Restore point first, so it's taken before the changes below.
+    "    & '$PSScriptRoot\system-protection.ps1'"
     foreach ($name in 'startup-and-unlock', 'free-win-key', 'no-onedrive') {
         "    & '$reg\$name.ps1' -UserHive '$hive'"
     }
