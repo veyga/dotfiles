@@ -26,10 +26,12 @@ win + k                 : komorebic cycle-stack previous
 # win + up                : komorebic cycle-stack previous
 
 # --- move -----------------------------------------------------------------
-win + shift + h         : komorebic move left
-win + shift + l         : komorebic move right
-win + shift + left      : komorebic move left
-win + shift + right     : komorebic move right
+# from a stack, only the focused window moves (into the neighbouring stack);
+# after win + a, the whole stack moves
+win + shift + h         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift left
+win + shift + l         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift right
+win + shift + left      : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift left
+win + shift + right     : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift right
 
 # --- stacking -------------------------------------------------------------
 win + shift + y         : komorebic stack left
