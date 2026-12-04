@@ -2,6 +2,7 @@
 #SingleInstance Force
 
 !+r::Reload   ; Alt+Shift+R reloads this script
+!+k::KeyHistory   ; Alt+Shift+K shows recent keys (debug remaps; F5 refreshes)
 
 CapsLock::Esc
 Esc::CapsLock
@@ -38,6 +39,13 @@ Esc::CapsLock
         default: Send "^n"
     }
 }
+
+; Alacritty: Left Ctrl+V pastes (alacritty.toml), Right Ctrl+V reaches the
+; program as a raw Ctrl+V (vim visual block). Alacritty can't tell the two
+; Ctrls apart, so send F13 instead; alacritty.toml maps F13 to Ctrl+V (0x16).
+#HotIf WinActive("ahk_exe alacritty.exe")
+>^v::Send "{F13}"   ; Send lifts the held RCtrl for F13, then restores it
+#HotIf
 
 ; CommandPallete in powertoys launcher via Win+Space
 #Space::Send "#!{Space}"

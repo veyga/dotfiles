@@ -40,7 +40,6 @@ Set-PSReadLineKeyHandler -ViMode Insert -Chord 'Ctrl+a' -Function BeginningOfLin
 Set-PSReadLineKeyHandler -ViMode Insert -Chord 'Ctrl+e' -Function EndOfLine
 Set-PSReadLineKeyHandler -ViMode Insert -Chord 'Ctrl+w' -Function BackwardDeleteWord
 Set-PSReadLineKeyHandler -ViMode Insert -Chord 'Ctrl+u' -Function BackwardDeleteLine
-
 # Up/Down search history for lines starting with what you've typed
 Set-PSReadLineKeyHandler -ViMode Insert -Key UpArrow   -Function HistorySearchBackward
 Set-PSReadLineKeyHandler -ViMode Insert -Key DownArrow -Function HistorySearchForward

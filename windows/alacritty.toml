@@ -12,10 +12,19 @@ shell = "pwsh"  # default would be Windows PowerShell 5.1
 osc52 = "OnlyCopy"  # tmux/psmux may set the clipboard, but not read it
 
 # Ctrl+V pastes, like Windows Terminal (Alacritty's default is only Ctrl+Shift+V).
+# Right Ctrl+V still reaches programs as a raw Ctrl+V (vim's visual block, psmux
+# copy mode's rectangle select): keys.ahk turns it into F13, which Alacritty
+# can tell apart, and F13 sends the Ctrl+V character (0x16).
+# The Copilot key (remapped to Right Ctrl in Windows settings) also holds
+# LWin+LShift, so F13 arrives as Shift+Super+F13 from it.
 # Copying from tmux/psmux reaches the clipboard via OSC 52 (set-clipboard on).
 [keyboard]
 bindings = [
   { key = "V", mods = "Control", action = "Paste" },
+  { key = "F13", chars = "\u0016" },
+  { key = "F13", mods = "Control", chars = "\u0016" },
+  { key = "F13", mods = "Shift|Super", chars = "\u0016" },
+  { key = "F13", mods = "Control|Shift|Super", chars = "\u0016" },
 ]
 
 # Nerd Font for nvim icons (scoop install nerd-fonts/DejaVuSansMono-NF).
