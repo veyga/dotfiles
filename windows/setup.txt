@@ -287,3 +287,72 @@ arch/wsl:
   cd yay-bin && makepkg -si
 
   After that, yay -S <pkg> works like it does on normal Arch.
+
+ubuntu/wsl (instead of arch, e.g. on a work laptop that only allows ubuntu):
+  wsl --install -d Ubuntu
+
+  Ubuntu is the default, so plain wsl --install does the same thing. For a
+  specific release use its name from wsl -l -o (e.g. Ubuntu-24.04).
+
+  Unlike arch, the first launch asks for a username and password and sets
+  that user up with sudo, so there's no useradd/visudo/wsl.conf step.
+  Then update:
+
+  sudo apt update && sudo apt upgrade -y
+  sudo apt install -y build-essential git
+
+  There's no AUR. For packages apt doesn't have, or has old versions of:
+    - PPAs:     sudo add-apt-repository ppa:<owner>/<name> && sudo apt update
+    - Homebrew: works on Linux too, installs into /home/linuxbrew; closest
+                to "latest version of anything" like the AUR
+    - snap:     works since WSL runs systemd by default
+
+  Everything about komorebi/dotfiles is the same as with arch: use
+  wsl -d Ubuntu instead of wsl -d archlinux, and wsl --terminate Ubuntu.
+
+admin_help:
+  What in this file needs admin (e.g. on a work laptop without it).
+  Every symlink depends on developer mode, and turning that on needs admin.
+
+  NEEDS ADMIN
+  - developer mode, "enable powershell execution", "enable sudo": all
+    system-wide settings
+  - every New-Item -ItemType SymbolicLink: Windows only allows symlinks as
+    admin or with developer mode on. With developer mode on, they work from
+    a normal shell; without it, every one fails
+  - copilot uninstall step 2 (and the copilot_setup.exe fallback): it's
+    installed for all users
+  - startup-and-unlock.reg: the HKEY_LOCAL_MACHINE parts (edge policies,
+    lock screen widgets) need admin; the HKEY_CURRENT_USER parts don't
+  - free-win-key.reg: it's in HKCU, but under Policies, which ordinary
+    users can't write to (hence the SID workaround)
+  - allow-lock-toggle.ps1: elevates itself to change permissions on that
+    same Policies\System key
+  - WSL (arch/ubuntu): turning on WSL needs admin. Once it's on, installing
+    a distro and everything inside it (including sudo in linux) doesn't
+    need windows admin
+
+  PROBABLY NEEDS ADMIN: winget installs
+  - chrome, powershell 7, github cli, firefox dev edition usually install
+    for all users and show a UAC prompt
+  - some can install for just your user with --scope user, depending on
+    the package
+  - on a locked-down machine, the scoop versions avoid this entirely:
+    pwsh, gh, firefox-developer (extras)
+
+  NO ADMIN
+  - scoop and everything installed through it (git, vim, alacritty,
+    komorebi/whkd, neovim, fonts, rustup, ...)
+  - setup-komorebi.ps1 (per-user env vars and startup shortcuts only)
+  - Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+  - setup-filetypes-vim.ps1 (writes only to HKCU)
+  - no-recycle-bin-desktop.reg and the browser autostart block
+  - fnm/node/npm, uv/python, zvm, go, luarocks
+  - the $PROFILE Set-Content line and the terminfo copy
+  - settings UI changes: taskbar autohide, scroll direction, personalization
+
+  Without admin, replace each symlink with one of:
+  - an env var pointing at the dotfiles, like KOMOREBI_CONFIG_HOME in
+    setup-komorebi.ps1
+  - a stub file that loads the real one, like the $PROFILE line
+  - a plain copy of the file

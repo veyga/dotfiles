@@ -1,0 +1,42 @@
+
+> ok if I install wsl/arch packages, how does that effect what we're doing
+  with komorebi? All of the stuff in my dotfiles\windows, how is that
+  effected? would komorebi launch via bash? does stack.ps1 need to be
+  rewritten in bash?
+
+● Mostly it doesn't affect any of it. Nothing needs rewriting in bash, and
+  komorebi wouldn't launch through bash.
+
+  Why nothing changes: WSL is a Linux system running in a lightweight VM
+  next to Windows. It doesn't replace anything on the Windows side.
+  komorebi, whkd, your PowerShell scripts and Alacritty all stay Windows
+  programs.
+
+  - whkd/whkdrc:1 sets .shell pwsh, so your hotkeys keep running stack.ps1
+    and session.ps1 in PowerShell.
+  - komorebi still starts from the shortcut that setup-komorebi.ps1 creates.
+  - stack.ps1 talks to komorebic.exe, which manages Windows windows. Bash
+    inside WSL has no part in that. You could call komorebic.exe from WSL,
+    since WSL can run Windows programs, but there's no reason to.
+
+  Where WSL does touch your setup:
+  1. Terminals. If Alacritty opens Arch (for example, its shell is set to
+     wsl.exe), komorebi still just sees alacritty.exe. Tiling and session
+     save/restore work as they do now.
+  2. Linux GUI apps. A GUI app installed in Arch, from the AUR or otherwise,
+     shows up through WSLg as a window owned by msrdc.exe, not the app
+     itself. As a result:
+     - komorebi rules in applications.json can't tell one Linux app from
+       another by exe. You'd have to match on the window title or class
+       instead.
+     - session.ps1 save would record them as msrdc.exe with its Windows
+       path, and restore can't relaunch the Linux app from that. If you
+       start using Linux GUI apps, I can make save skip them, or store a
+       wsl.exe -d archlinux <cmd> launch command for them instead.
+  3. Dotfiles. Arch can read this repo at /mnt/c/Users/andre/dotfiles. Your
+     shell and editor settings for Linux would go in a separate Linux part
+     of the dotfiles that you link into your Arch home folder.
+     dotfiles\windows stays Windows-only.
+
+  In short: CLI tools in Arch have no effect on any of this, and only Linux
+  GUI apps would need changes to the komorebi setup.
