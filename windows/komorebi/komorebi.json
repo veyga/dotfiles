@@ -5,7 +5,7 @@
   "window_container_behaviour": "Append",
   "mouse_follows_focus": false,
   "default_workspace_padding": 15,
-  "default_container_padding": 15,
+  "default_container_padding": 6,
   "border": true,
   "border_width": 4,
   "border_offset": -1,
@@ -18,10 +18,11 @@
   },
   "stackbar": {
     "mode": "OnStack",
-    "label": "Title",
-    "height": 30,
+    "label": "Process",
+    "height": 20,
     "tabs": {
-      "width": 300,
+      "width": 150,
+      "font_size": 32,
       "background": "#2f343f",
       "focused_text": "#f3f4f5",
       "unfocused_text": "#676E7D"

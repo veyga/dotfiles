@@ -32,6 +32,9 @@ win + shift + h         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift left
 win + shift + l         : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift right
 win + shift + left      : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift left
 win + shift + right     : & "$Env:KOMOREBI_CONFIG_HOME\stack.ps1" shift right
+# reorder the focused window within its stack (same direction as win + j/k)
+win + shift + j         : komorebic cycle-stack-index next
+win + shift + k         : komorebic cycle-stack-index previous
 
 # --- stacking -------------------------------------------------------------
 win + shift + y         : komorebic stack left
