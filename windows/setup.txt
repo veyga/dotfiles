@@ -217,6 +217,8 @@ hide the taskbar"
 TODO:
 komorebi tweaks
 
+can't move psmux windows/panes to another session like tmux
+
 NICE TO HAVE:
 symlink 'settings' to file?
 Linux subsystem? (WSL)
