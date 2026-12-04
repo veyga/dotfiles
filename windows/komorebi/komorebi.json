@@ -3,7 +3,7 @@
   "ignore_rules": [
     [
       { "kind": "Exe", "id": "explorer.exe", "matching_strategy": "Equals" },
-      { "kind": "Title", "id": "Add a device", "matching_strategy": "Equals" }
+      { "kind": "Class", "id": "ApplicationFrameWindow", "matching_strategy": "Equals" }
     ]
   ],
   "window_hiding_behaviour": "Cloak",
