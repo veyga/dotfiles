@@ -40,7 +40,7 @@ $HOME\registry-backups\<date>_<time>\ (README.txt there has restore commands)
 New-Item -ItemType SymbolicLink -Path "$HOME\.gitconfig" -Target "$HOME\dotfiles\.gitconfig" -Force
 scoop install vim
 New-Item -ItemType SymbolicLink -Path "$HOME\.vimrc" -Target "C:\Users\andre\dotfiles\editors\vim\.vimrc"
-& "$HOME\dotfiles\windows\scripts\setup-filetypes-vim.ps1"
+& "$HOME\dotfiles\windows\scripts\setup-filetypes-for-vim.ps1"
 
 Settings/Personalization
 remove weather widget
@@ -298,7 +298,7 @@ admin_help:
     komorebi/whkd, neovim, fonts, rustup, ...)
   - setup-komorebi.ps1 (per-user env vars and startup shortcuts only)
   - Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
-  - setup-filetypes-vim.ps1 (writes only to HKCU)
+  - setup-filetypes-for-vim.ps1 (writes only to HKCU)
   - registry\no-recycle-bin-desktop.ps1, registry\backup.ps1 and the
     browser autostart step (in setup.ps1)
   - fnm/node/npm, uv/python, zvm, go, luarocks
