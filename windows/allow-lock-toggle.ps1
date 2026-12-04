@@ -7,16 +7,34 @@
 
 param([string]$Sid)
 
+# Write DisableLockWorkstation = 1 asking only for the rights granted below.
+# Set-ItemProperty can't be used for this check: it asks for more access than
+# that, so it fails even when keys.ahk can write the value.
+function Test-LockToggleWritable {
+    try {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey(
+            'Software\Microsoft\Windows\CurrentVersion\Policies\System',
+            [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+            [Security.AccessControl.RegistryRights]'QueryValues, SetValue')
+        if (-not $key) { return $false }
+        $key.SetValue('DisableLockWorkstation', 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+        $key.Close()
+        $true
+    } catch { $false }
+}
+
 if (-not $Sid) {
+    if (Test-LockToggleWritable) {
+        Write-Host 'OK: DisableLockWorkstation is already writable without admin.'
+        return
+    }
     # Not elevated yet: capture our own SID, then relaunch elevated with it.
     $Sid = ([Security.Principal.WindowsIdentity]::GetCurrent()).User.Value
     Start-Process pwsh -Verb RunAs -Wait -ArgumentList '-NoProfile', '-File', "`"$PSCommandPath`"", '-Sid', $Sid
-    try {
-        Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System `
-            -Name DisableLockWorkstation -Value 1 -Type DWord -ErrorAction Stop
+    if (Test-LockToggleWritable) {
         Write-Host 'OK: DisableLockWorkstation is now writable without admin.'
-    } catch {
-        Write-Host "FAILED: still not writable ($_)"
+    } else {
+        Write-Host 'FAILED: still not writable without admin.'
     }
     return
 }
