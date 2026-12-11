@@ -133,6 +133,30 @@ if filereadable(s:plug_path)
 
   let NERDTreeIgnore = ['\.pyc$', '__pycache__', '._cache', '.terragrunt-cache', '.terraform.lock.hcl']
 
+  " Windows keeps the registry hive files in the home folder (NTUSER.DAT,
+  " ntuser.dat.LOG1, ...) locked, so NERDTree can't read them and warns
+  " "Invalid file(s)". NERDTreeIgnore is applied too late to stop that; skipping
+  " them via 'wildignore' (which NERDTree honors with this flag) does.
+  let g:NERDTreeRespectWildIgnore = 1
+  set wildignore+=ntuser.*
+
+  " nerdtree-git-plugin copies each status color from a highlight group,
+  " including its terminal (cterm) color. meeahmi only sets GUI colors, so that
+  " comes out empty and every status errors with E421. Give it the colors
+  " directly: these are the meeahmi colors of the groups it would copy.
+  let s:git_hl = 'cterm=NONE ctermfg=NONE ctermbg=NONE gui=NONE guibg=NONE guifg='
+  let g:NERDTreeGitStatusHighlightingCustom = {
+        \ 'Unmerged':  s:git_hl . '#e0e2e4',
+        \ 'Modified':  s:git_hl . '#de1fcf',
+        \ 'Staged':    s:git_hl . '#e0e2e4',
+        \ 'Renamed':   s:git_hl . '#f5bcf1',
+        \ 'Untracked': s:git_hl . '#606060',
+        \ 'Dirty':     s:git_hl . '#de1fcf',
+        \ 'Deleted':   s:git_hl . '#89ddff',
+        \ 'Ignored':   s:git_hl . '#808080',
+        \ 'Clean':     s:git_hl . 'NONE',
+        \ }
+
   " ---- plugins/configs/fzf.vim ----
   nnoremap <leader>s :History<CR>
   nmap <leader>b :Buffers<CR>
