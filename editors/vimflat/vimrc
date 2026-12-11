@@ -42,41 +42,87 @@ let g:netrw_bufsettings = 'nu'
 "********************************************************
 "**************   PLUGINS (file navigation) *************
 "********************************************************
-" vim-plug is downloaded from GitHub on first start (with curl, which ships
-" with Windows 10+) into ~/vimfiles/autoload/plug.vim on Windows,
-" ~/.vim/autoload/plug.vim elsewhere. The plugins below are then installed
-" automatically into ~/vimfiles/plugged (~/.vim/plugged elsewhere).
-" After adding a Plug line, run :PlugInstall. To enable more plugins, move their
-" Plug line from the PLUGINS section at the bottom into this block and
-" uncomment their config.
-let s:plug_path = expand(has('win32') ? '~/vimfiles/autoload/plug.vim' : '~/.vim/autoload/plug.vim')
-if !filereadable(s:plug_path)
-  silent call system('curl -fsSLo ' . shellescape(s:plug_path) . ' --create-dirs '
-        \ . 'https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim')
+" vim-plug and the plugins are downloaded through the Artifactory GitHub mirror
+" (git clone to github.com is blocked, and Artifactory only proxies files, so
+" plugins come as release tarballs, not git clones). Needs curl and tar, both
+" built into Windows 10+.
+"   vim-plug -> ~/vimfiles/autoload/plug.vim   (~/.vim/autoload elsewhere)
+"   plugins  -> ~/vimfiles/plugins/<name>       (~/.vim/plugins elsewhere)
+" Anything missing is downloaded on startup; :PlugFetch! re-downloads all of it
+" (e.g. after changing a version below), then restart Vim. vim-plug loads them
+" as local folders, so :PlugInstall/:PlugUpdate don't manage them.
+let s:mirror = 'https://artifactory.arrowstreet.net/artifactory/generic-remote-github'
+let s:vimfiles = expand(has('win32') ? '~/vimfiles' : '~/.vim')
+let s:plug_path = s:vimfiles . '/autoload/plug.vim'
+let s:plugin_dir = s:vimfiles . '/plugins'
+let s:plug_version = '0.15.0'
+" [GitHub repo, release tag or branch]; tags: github.com/<repo>/releases
+let s:plugins = [
+      "\ filesystem navigation
+      \ ['preservim/nerdtree', '7.1.3'],
+      "\ show git status in nerdtree (no releases)
+      \ ['Xuyuanp/nerdtree-git-plugin', 'master'],
+      "\ filetype icons, needs a Nerd Font (only release is from 2019)
+      \ ['ryanoasis/vim-devicons', 'master'],
+      "\ fuzzy finder; keep in step with the fzf binary on PATH (fzf --version).
+      "\ :Rg needs ripgrep.
+      \ ['junegunn/fzf', 'v0.75.0'],
+      \ ['junegunn/fzf.vim', 'master'],
+      \ ]
+
+" curl <mirror>/<path> to a:dest; returns 1 on success
+function! s:Download(path, dest) abort
+  call system('curl -fsSL --create-dirs -o ' . shellescape(a:dest) . ' '
+        \ . shellescape(s:mirror . '/' . a:path))
   if v:shell_error
-    let s:curl_error = v:shell_error
-    " don't leave a partial file behind (e.g. download blocked by a proxy)
-    call delete(s:plug_path)
     echohl WarningMsg
-    echomsg 'vimflat: could not download vim-plug (curl exit ' . s:curl_error . '); plugins disabled'
+    echomsg 'vimflat: download failed (curl exit ' . v:shell_error . '): ' . s:mirror . '/' . a:path
     echohl None
-  else
-    " first start: install the plugins, then reload this file to activate them
-    autocmd VimEnter * PlugInstall --sync | execute 'source' fnameescape(s:vimrc)
+    call delete(a:dest)
+    return 0
   endif
-endif
+  return 1
+endfunction
+
+function! s:FetchAll(force) abort
+  if a:force || !filereadable(s:plug_path)
+    call s:Download('junegunn/vim-plug/raw/' . s:plug_version . '/plug.vim', s:plug_path)
+  endif
+  for [l:repo, l:ref] in s:plugins
+    let l:dir = s:plugin_dir . '/' . fnamemodify(l:repo, ':t')
+    if isdirectory(l:dir) && !a:force
+      continue
+    endif
+    echomsg 'vimflat: downloading ' . l:repo . ' ' . l:ref
+    let l:tarball = l:dir . '.tar.gz'
+    if s:Download(l:repo . '/archive/' . l:ref . '.tar.gz', l:tarball)
+      call delete(l:dir, 'rf')
+      call mkdir(l:dir, 'p')
+      " GitHub tarballs have one top folder (<repo>-<ref>/); strip it
+      call system('tar -xzf ' . shellescape(l:tarball) . ' -C ' . shellescape(l:dir)
+            \ . ' --strip-components=1')
+      if v:shell_error
+        echohl WarningMsg | echomsg 'vimflat: could not unpack ' . l:tarball | echohl None
+        call delete(l:dir, 'rf')
+      endif
+      call delete(l:tarball)
+    endif
+  endfor
+endfunction
+command! -bang PlugFetch call s:FetchAll(<bang>0)
+
+call s:FetchAll(0)
 
 if filereadable(s:plug_path)
   call plug#begin()
-  "filesystem navigation
-  Plug 'preservim/nerdtree'
-  " show git status in nerdtree
-  Plug 'Xuyuanp/nerdtree-git-plugin'
-  " filetype icons (needs a Nerd Font)
-  Plug 'ryanoasis/vim-devicons'
-  "fuzzy finder (uses the fzf binary on PATH; :Rg needs ripgrep)
-  Plug 'junegunn/fzf'
-  Plug 'junegunn/fzf.vim'
+  for [s:repo, s:ref] in s:plugins
+    let s:dir = s:plugin_dir . '/' . fnamemodify(s:repo, ':t')
+    if isdirectory(s:dir)
+      " same as a Plug line; a full path makes it a local plugin, so vim-plug
+      " just loads the folder (the Plug command can't see s: variables)
+      call plug#(s:dir)
+    endif
+  endfor
   call plug#end()
 
   " ---- plugins/configs/nerdtree.vim ----
@@ -832,9 +878,10 @@ call s:SetHighlight('PreProc', s:purple, '', '')
 "********************************************************
 "******** PLUGINS — COMMENTED OUT ***********************
 "********************************************************
-" " To enable a plugin: move its Plug line into the plug#begin()/plug#end()
-" " block near the top, uncomment it, uncomment its config below, then run
-" " :PlugInstall. (nvim-only plugins from editors/nvim are left out:
+" " To enable a plugin: add its repo from the Plug line below to s:plugins near
+" " the top as [repo, release tag or branch] (e.g. ['majutsushi/tagbar', 'master']),
+" " uncomment its config below, and restart Vim. Plug options like {'branch': ...}
+" " don't apply there. (nvim-only plugins from editors/nvim are left out:
 " " gitsigns.nvim -> replaced by vim-gitgutter, nvim-treesitter + playground.)
 
 " " ---- Plug lines (from plugins/plugins.vim, minus the active/nvim-only ones) ----
