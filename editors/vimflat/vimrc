@@ -1,0 +1,1778 @@
+" Flat, single-file Vim (not Neovim) version of editors/nvim.
+" Neovim-only pieces (Lua, treesitter, gitsigns, provider settings) are dropped.
+" File-navigation plugins (NERDTree, fzf) are active; every other plugin is
+" commented out in the PLUGINS section at the bottom. Non-plugin settings that
+" used to live inside plugin config files have been pulled up into the active
+" sections.
+"
+" Use it with:  vim -u ~/dotfiles/editors/vimflat/vimrc
+" or point ~/.vimrc (~/_vimrc on Windows) at this file.
+
+" -u <file> leaves 'compatible' on, so turn it off explicitly.
+set nocompatible
+" Must be set before any non-ASCII text below (devicons, listchars, startify).
+set encoding=utf-8
+scriptencoding utf-8
+
+" This file's own path, for :Src / <M-9> (Vim doesn't set $MYVIMRC with -u).
+let s:vimrc = expand('<sfile>:p')
+
+let g:mapleader = "\<Space>"
+
+"********************************************************
+"****************** STATUS LINE *************************
+"********************************************************
+set statusline=
+set statusline+=\ %F
+set statusline+=%=
+set statusline+=\ %y
+set statusline+=\ %p%%
+set statusline+=\ %l:%c
+set statusline+=%#CursorColumn#
+" set statusline+=%{FugitiveStatusline()}
+" trailing space (written this way so editors can't strip it)
+let &statusline .= ' '
+" Vim only shows a statusline with 2+ windows by default; Neovim always does.
+set laststatus=2
+
+
+
+let g:netrw_bufsettings = 'nu'
+
+"********************************************************
+"**************   PLUGINS (file navigation) *************
+"********************************************************
+" vim-plug itself is loaded from the nvim config's copy (no download needed).
+" Plugins install to ~/.vim/plugged (~/vimfiles/plugged on Windows): run
+" :PlugInstall once. To enable more plugins, move their Plug line from the
+" PLUGINS section at the bottom into this block and uncomment their config.
+" resolve() so this still works when ~/.vimrc is a symlink to this file
+let s:plug_vim = fnamemodify(resolve(s:vimrc), ':h:h') . '/nvim/autoload/plug.vim'
+if filereadable(s:plug_vim)
+  execute 'source' fnameescape(s:plug_vim)
+
+  call plug#begin()
+  "filesystem navigation
+  Plug 'preservim/nerdtree'
+  " show git status in nerdtree
+  Plug 'Xuyuanp/nerdtree-git-plugin'
+  " filetype icons (needs a Nerd Font)
+  Plug 'ryanoasis/vim-devicons'
+  "fuzzy finder (uses the fzf binary on PATH; :Rg needs ripgrep)
+  Plug 'junegunn/fzf'
+  Plug 'junegunn/fzf.vim'
+  call plug#end()
+
+  " ---- plugins/configs/nerdtree.vim ----
+  let NERDTreeShowHidden=1
+  let NERDTreeShowLineNumbers=1
+  " let NERDTreeChDirMode=2
+  nmap <M-1> :NERDTreeToggle .<CR>
+
+  let NERDTreeIgnore = ['\.pyc$', '__pycache__', '._cache', '.terragrunt-cache', '.terraform.lock.hcl']
+
+  " ---- plugins/configs/fzf.vim ----
+  nnoremap <leader>s :History<CR>
+  nmap <leader>b :Buffers<CR>
+  nnoremap <leader>f :Files<CR>
+  nnoremap <leader>r :Rg<CR>
+  nnoremap <leader>m :Marks<CR>
+endif
+
+" plug#end() turns these on too; repeated so the file works without vim-plug.
+" They must come before the FileType/Syntax autocmds below so those run after
+" the built-in ftplugin/syntax files.
+filetype plugin indent on
+syntax enable
+
+"********************************************************
+"**************   GENERAL SETTINGS **********************
+"********************************************************
+set number relativenumber
+set nuw=4
+set hidden
+set autoread
+" unnamedplus only exists in Vim builds with X11; Windows/macOS use unnamed
+if has('unnamedplus')
+  set clipboard+=unnamedplus
+else
+  set clipboard+=unnamed
+endif
+"unnamed  = one line deletes/yanks will cycle through registers
+" 24-bit color in terminals that support it (gvim uses its own colors)
+if !has('gui_running') && has('termguicolors')
+  silent! set termguicolors
+endif
+set splitright
+set nohlsearch
+set splitbelow
+set expandtab
+set noautoindent
+set nocindent
+set nosmartindent
+set tabstop=2
+set softtabstop=2
+set shiftwidth=2
+set ignorecase
+set smartcase
+set nobackup
+set mouse=nv
+set wrap
+" set colorcolumn=100
+" set textwidth=100
+" set columns=110
+set colorcolumn=90
+set textwidth=90
+set columns=94
+set noswapfile
+set noautochdir
+"set list
+" set listchars=tab:▸-,eol:↩︎,trail:-↩
+
+" ---- Neovim defaults that Vim doesn't have (kept so it behaves the same) ----
+set backspace=indent,eol,start
+set incsearch
+set wildmenu
+set showcmd
+set ruler
+set ttimeout ttimeoutlen=50
+set belloff=all
+set display=lastline
+set nrformats-=octal
+set history=10000
+
+" ---- general settings that lived in plugin config files ----
+" (from plugins/configs/coc/coc-general.vim)
+set nowritebackup
+set updatetime=300
+set shortmess+=c
+set signcolumn=yes
+" (from plugins/configs/vim-which-key.vim)
+set timeoutlen=1000
+
+"********************************************************
+"****************  GENERAL COMMANDS *********************
+"********************************************************
+
+" change directory of current window to the directory of the current buffer
+command! CD :exec('lcd %:p:h')
+" Copy a path to the system clipboard via the + register (needs +clipboard),
+" so no shell is needed; replaces `!bash cpdir`, which relied on bash + pbcopy.
+function! s:CopyPath(path) abort
+  call setreg('+', a:path)
+  echo '"' . a:path . '" copied to clipboard'
+endfunction
+command! CPDIR call s:CopyPath(getcwd())
+command! CPD lcd %:p:h | call s:CopyPath(getcwd())
+command! CPF lcd %:p:h | call s:CopyPath(expand('%:p'))
+" get the syntax group for selected item
+command! SynId :exec('echo synIDattr(synIDtrans(synID(line("."), col("."), 1)), "fg")')
+command! Src execute 'source' fnameescape(s:vimrc)
+" command! FJ %!python3 -m json.tool
+
+
+"********************************************************
+"**************** GENERAL KEYBINDINGS *******************
+"********************************************************
+nnoremap <M-9> :Src<CR>
+
+" navigation between buffers
+nnoremap <TAB> :bnext<CR>
+nnoremap <S-TAB> :bprevious<CR>
+
+" navigation between windows
+tnoremap <A-k> <C-\><C-N><C-w>k
+tnoremap <A-l> <C-\><C-N><C-w>l
+nnoremap <A-h> <C-w>h
+nnoremap <A-j> <C-w>j
+nnoremap <A-k> <C-w>k
+nnoremap <A-l> <C-w>l
+
+" move lines up/down
+vnoremap <A-Down> :m '>+1<CR>gv=gv
+vnoremap <A-Up> :m '<-2<CR>gv=gv
+
+" resizing windows
+" this doesn't resize, but navigates instead
+" nnoremap <C-S-k> :resize -2<CR>
+" nnoremap <C-S-j> :resize +2<CR>
+" these override the exising nav commands (i.e. Ctrl+k resizes instead of navigating up)
+nnoremap <C-K> :resize -2<CR>
+nnoremap <C-J> :resize +2<CR>
+" ctrl cannnot differential upper and lowercase (use meta/alt)
+nnoremap <C-Right> :vertical resize +2<CR>
+nnoremap <C-Left> :vertical resize -2<CR>
+
+"
+" nnoremap <C-S-k> :echo "ctrl-K"<CR>
+" nnoremap <C-S-j> :echo "ctrl-J"<CR>
+" " nnoremap <C-h> :vertical resize -2<CR>
+" " nnoremap <C-l> :vertical resize +2<CR>
+" nmap <C-h> :vertical resize -2<CR>
+" nmap <C-l> :vertical resize +2<CR>
+" nnoremap <C-K> :resize -2<CR>
+" nnoremap <C-J> :resize +2<CR>
+" nmap <C-H> :vertical resize -2<CR>
+" nmap <C-L> :vertical resize +2<CR>
+" map <ESC>[65;5u   :echo "ctrl-shift-a received"<CR>
+" map <C-a>         :echo "ctrl-a received"<CR>
+
+
+" close buffer without closing window (prompt for save)
+nnoremap <M-w> :bp<cr>:bd #<cr>
+" nnoremap <C-w> :bp<cr>:bd #<cr>
+" close buffer without closing window (no prompt - useful for exiting terminal)
+"nnoremap <M-W> :bp<cr>:bd! #<cr>
+" close window
+nnoremap <M-W> :close<cr>
+" nnoremap <C-W> :close<cr>
+
+" nnoremap <silent> <leader>2 :set columns=185<cr>
+nnoremap <leader>2 :set columns=185<cr>
+nnoremap <leader>1 :set columns=93<cr>
+
+" yank current dir
+nnoremap <M-y> :let @+=getcwd()<cr>
+
+" display syntax group of selected item in bufferline
+nmap <leader>so :call <SID>SynStack()<CR>
+function! <SID>SynStack()
+  if !exists("*synstack")
+    return
+  endif
+  echo map(synstack(line('.'), col('.')), 'synIDattr(v:val, "name")')
+endfunc
+
+"********************************************************
+"****************** FILETYPES ***************************
+"********************************************************
+au BufReadPost *.tfvars set filetype=terraform
+au BufReadPost terraform.tfstate set filetype=json
+au BufReadPost justfile.local set filetype=just
+
+" commentstring per filetype (from plugins/configs/vim-commentary.vim; also used
+" by Vim 9.1's bundled comment package, enabled with `packadd comment`)
+autocmd FileType racket setlocal commentstring=;;\ %s
+au BufNewFile,BufRead .Xresources setlocal commentstring=!\ %s
+autocmd FileType cpp setlocal commentstring=//\ %s
+autocmd FileType json setlocal commentstring=//\ %s
+autocmd FileType bash setlocal commentstring=#\ %s
+autocmd FileType terraform setlocal commentstring=#\ %s
+autocmd FileType javascript.jsx setlocal commentstring={/*\ %s\ */}
+autocmd FileType javascript setlocal commentstring=//\ %s
+autocmd FileType lua setlocal commentstring=--\ %s
+autocmd FileType hcl setlocal commentstring=#\ %s
+autocmd FileType sml setlocal commentstring=(*\ %s\ *)
+
+"********************************************************
+"*********** FTPLUGIN OVERRIDES (was after/ftplugin) ****
+"********************************************************
+augroup flat_ftplugin
+  autocmd!
+augroup END
+
+" ---- after/ftplugin/groovy.vim ----
+function! s:ftplugin_groovy()
+  setlocal colorcolumn=180
+  " setlocal textwidth=180
+  setlocal columns=200
+  set nowrap
+endfunction
+autocmd flat_ftplugin FileType groovy call s:ftplugin_groovy()
+
+" ---- after/ftplugin/Jenkinsfile.vim ----
+function! s:ftplugin_Jenkinsfile()
+  setlocal colorcolumn=180
+  " setlocal textwidth=180
+  setlocal columns=200
+  set nowrap
+endfunction
+autocmd flat_ftplugin FileType Jenkinsfile call s:ftplugin_Jenkinsfile()
+
+" ---- after/ftplugin/make.vim ----
+function! s:ftplugin_make()
+  " setlocal colorcolumn=180
+  " " setlocal textwidth=180
+  " setlocal columns=200
+  " set nowrap
+  setlocal colorcolumn=88
+  setlocal textwidth=88
+  setlocal columns=93
+  " make requires tabs, not spaces
+  set noexpandtab
+endfunction
+autocmd flat_ftplugin FileType make call s:ftplugin_make()
+
+" ---- after/ftplugin/netrw.vim ----
+" (empty file)
+
+" ---- after/ftplugin/python.vim ----
+function! s:ftplugin_python()
+  setlocal colorcolumn=90
+  setlocal textwidth=89
+  setlocal columns=94
+
+  setlocal tabstop=2
+  setlocal shiftwidth=2
+  setlocal softtabstop=2
+  setlocal expandtab
+endfunction
+autocmd flat_ftplugin FileType python call s:ftplugin_python()
+
+" ---- after/ftplugin/text.vim ----
+function! s:ftplugin_text()
+  setlocal noexpandtab
+  setlocal nowrap
+endfunction
+autocmd flat_ftplugin FileType text call s:ftplugin_text()
+
+" ---- after/ftplugin/tf.vim ----
+function! s:ftplugin_tf()
+  setlocal colorcolumn=180
+  " setlocal textwidth=180
+  setlocal columns=200
+  set nowrap
+endfunction
+autocmd flat_ftplugin FileType tf call s:ftplugin_tf()
+
+" ---- after/ftplugin/tsv.vim ----
+function! s:ftplugin_tsv()
+  setlocal colorcolumn=180
+  " setlocal textwidth=180
+  setlocal columns=200
+  set nowrap
+endfunction
+autocmd flat_ftplugin FileType tsv call s:ftplugin_tsv()
+
+" ---- after/ftplugin/yaml.vim ----
+function! s:ftplugin_yaml()
+  set tabstop=2
+  set softtabstop=2
+  set shiftwidth=2
+
+  " setlocal colorcolumn=180
+  " " setlocal textwidth=180
+  " setlocal columns=200
+  " set nowrap
+endfunction
+autocmd flat_ftplugin FileType yaml call s:ftplugin_yaml()
+
+"********************************************************
+"************ SYNTAX OVERRIDES (was after/syntax) *******
+"********************************************************
+augroup flat_syntax
+  autocmd!
+augroup END
+
+" ---- after/syntax/c.vim ----
+" syn match cBraceL /{/
+" syn match cBraceR /}/
+" syn match cParenL /(/
+" syn match cParenR /)/
+" " syn match cBracket /\[\]/
+" syn match cBracketL /\[/
+" syn match cBracketR /\]/
+" syn match cColon /:/
+" syn match cPeriod /\./
+" syn match cSemicolon /;/
+" syn match cComma /,/
+" syn match cEq /=/
+" syn match cPlus /+/
+" syn match cMinus /-/
+" syn match cDivide /\\/
+" syn match cStar /*/
+" syn match cAnd /&/
+" syn match cPipe /|/
+" syn match cPipeL /</
+" syn match cPipeR />/
+" syn match cPreprocessorLine '\#.*\n'
+" syn match cMainFunc /main/
+
+" ---- after/syntax/cpp.vim ----
+"syn match cppCapitalWord /\u[A-Za-z0-9]*/
+"syn match cppConsCall /\s\u[A-Za-z0-9]*{/me=e-1
+"syn match cppBraceL /{/
+"syn match cppBraceR /}/
+"syn match cppParenL /(/
+"syn match cppParenR /)/
+"syn match cppBracket /\[\]/
+"syn match cppColon ":"
+"syn match cppSemicolon /;/
+"syn match cppEq /=/
+"syn match cppPlus /+/
+"syn match cppMinus /-/
+"syn match cppDivide /\/{1}/
+"syn match cppTernary /?/
+"syn match cppStar /*/
+"syn match cppAnd /&/
+"syn match cppPipe /|/
+"syn match cppPipeL /</
+"syn match cppPipeR />/
+"syn match cppPreprocessorLine '\#.*\n'
+"" syn match cppCapitalWord /\s\u[A-Za-z0-9]*\s/
+"" syn match cppCapitalWord /\s\u[a-z0-9]*\s/
+"" syn match cppConstantValue /\u[A-Z_]*/
+"syn match cppMainFunc /main/
+
+""syn match cppFunctionDeclaration /\w\+\s\w*\(.*\)\s*[;{]\n/
+""syn match cppPointerType /\w*\*\s/
+""syn match cppReferenceType /\w*&\s/
+
+" " syn match cppOp /[+-\*&=]/
+
+" ---- after/syntax/groovy.vim ----
+" syn match grvyEqual /=/
+" syn match grvyComma /,/
+" syn match grvyColon /:/
+" syn match grvyBang /!/
+" syn match grvyDollar /$/
+" syn match grvyQuestion /?/
+" syn match grvyOr /|/
+" syn match grvyAnd /&/
+" syn match grvyBraceL /{/
+" syn match grvyBraceR /}/
+" syn match grvyParenL /(/
+" syn match grvyParenR /)/
+" syn match grvyBracketL /\[/
+" syn match grvyBracketR /]/
+" syn match grvyImport /import/
+" " syn match grvyAnnotation /^@.*$/
+" syn match grvyPlus /+/
+" syn match grvyMinus /-/
+" syn match grvyModulus /%/
+" " syn match grvyDivide /\//
+" " syn match grvyMultiply "*"
+" syn match grvyLeftAngleBracket "<"
+" syn match grvyRightAngleBracket ">"
+" syn match grvyXor /\^/ 
+" " syn match grvyClassName /\s[A-Z][A-Za-z0-9]*/
+" syn keyword grvyStatement    throw this return def for in class public private static void final protected new null false true instanceof try catch finally extends interface implements
+
+" ---- after/syntax/html.vim ----
+" syn match htmlCaretL /</
+" syn match htmlCaretR />/
+
+" ---- after/syntax/java.vim ----
+" syn match javaBrackR /{/
+" syn match javaBrackL /}/
+" syn match javaParenR /(/
+" syn match javaParenL /)/
+" syn match javaTernary "\v\?"
+" syn match javaColon "\v\:"
+" syn match javaSemicolon /;/
+" syn match javaPlus /+/
+" syn match javaMinus /-/
+" syn match javaFnArrow "->"
+" syn match javaAnd /&/
+" syn match javaOr /|/
+" syn match javaCapitalWord /\<[A-Z][A-Za-z0-9$]*\>/
+" syn keyword javaKeyword try catch finally throws static void volatile new final private protected for while if else null
+" syn keyword javaPrimitive int short byte float double boolean char long
+
+" ---- after/syntax/javascript.vim ----
+" syn match javascriptCapitalWord /\<[A-Z][A-Za-z0-9]*\>/
+" " syn match jsCapitalWord /[^a-z"'][A-Z][A-Za-z0-9]*/
+" syn match javascriptSemicolon /;/
+" syn match javascriptPeriod /\./
+" syn match javascriptComma /,/
+" syn match javascriptBracketR /{/
+" syn match javascriptBracketL /}/
+" syn match javascriptParenR /(/
+" syn match javascriptParenL /)/
+" " syn match jsConstructorCall /\<[A-Z][A-Za-z0-9$]*\>/
+
+" ---- after/syntax/nerdtree.vim ----
+" THIS APPARENLTY NO LONGER NEEDED FOR DEV ICONS TO WORK 6/2/20
+"" autocmd Syntax nerdtree syntax clear NERDTreeFlags
+" syntax clear NERDTreeFlags
+
+" ---- after/syntax/python.vim ----
+function! s:syntax_python()
+  syn match pyDocString /""".*"""/
+  syn match pyDocString /'''.*'''/
+  syn match pyDocString /"""\_.\{-}"""/
+  syn match pyDocString /'''\_.\{-}'''/
+  "syn match pyBraceL /{/
+  "syn match pyBraceR /}/
+  "syn match pyBracketL /\[/
+  "syn match pyBracketR /]/
+  "syn match pyParenR /(/
+  "syn match pyParenL /)/
+  "syn match pyColon /:/
+  "syn match pyComma /,/
+  "syn match pyEqual /=/
+  "syn match pyNotEqual /!=/
+  "syn match pyPlus /+/
+  "syn match pyMinus /-/
+  "syn match pyModulus /%/
+  "syn match pyDivide /\//
+  "syn match pyMultiply "*"
+  "syn match pyLeftAngleBracket "<"
+  "syn match pyRightAngleBracket ">"
+  "syn match pyLogicalAnd "&"
+  "syn match pyLogicalOr "|"
+  "syn match pyXor /\^/ 
+  " syn match pySup /assert_new_model_counts/
+
+  "" **All this so the class name can be highlighted?
+  "" Clear default
+  "syn clear pythonStatement
+
+  "" Set it to what's in the Python file, minus the class.
+  "syn keyword pythonStatement    False None True
+  "syn keyword pythonStatement    as assert break continue del exec global raise async
+  "syn keyword pythonStatement    lambda nonlocal pass return with yield
+  "syn keyword pythonStatement    def nextgroup=pythonFunction skipwhite
+  "syn keyword pythonImplicitArg  self cls
+
+  "" Now make seperate syntax groups for the class.
+  "syn keyword pythonClassStmt class nextgroup=pythonClass skipwhite
+  "syn match   pythonClass "\h\w*" display contained
+
+  "" Highlight the class statement and the class name.
+  "hi def link pythonClassStmt Statement
+  "" syn match pyClassName /[^|\s+][A-Z][A-Za-z0-9]*/
+  "syn match pyClassName /[A-Z][A-Za-z0-9]*/
+  "syn match pyAssertion /assert[A-Za-z0-9]*/
+
+  ""syn match pyTypeStr "str"
+  ""syn match pyTypeList "list"
+  ""syn match pyTypeBool "bool"
+  ""syn match pyTypeInt "[^pr]int"
+endfunction
+autocmd flat_syntax Syntax python call s:syntax_python()
+
+" ---- after/syntax/racket.vim ----
+" syn match rktLangLine '\#lang.*\n'
+" syn match rktArrow '->'
+
+" ---- after/syntax/scala.vim ----
+""define the colors in the color scheme
+"syn keyword scala3Keyword using given inline export opaque extension on then end derived deriving enum
+"syn match scalaBrackR /{/
+"syn match scalaBrackL /}/
+"syn match scalaParenR /(/
+"syn match scalaParenL /)/
+"syn match scalaAt /@/
+"syn match scalaArrow "=>"
+"syn match scalaEquals /=/
+"syn match scalaMapArrow "->"
+"syn match scalaIter "<-"
+"syn match scalaCaretL "<"
+"syn match scalaCaretR ">"
+"syn match scalaDollar "$"
+"syn match scalaPlus /+/
+"syn match scalaEqual /=/
+"syn match scalaMinus /-/
+"syn match scalaModulus /%/
+"syn match scalaDivide /\/{1}/
+"syn match scalaMultiply "*"
+"syn match scalaNegation /!/
+"syn match scalaColon /:/
+"syn match scalaSemicolon /;/
+"syn match scalaComma /,/
+"syn match scalaPeriod /\./
+"syn match scalaUnderscore /_/
+"syn match scalaTodo /???/
+
+" ---- after/syntax/sml.vim ----
+function! s:syntax_sml()
+  ""define the colors in the color scheme
+  "syn keyword sml3Keyword using given inline export opaque extension on then end derived deriving enum
+  syn match smlBrackL /{/
+  syn match smlBrackL /}/
+  syn match smlBraceL /\[/
+  syn match smlBraceR /\]/
+  syn match smlParenL /(/
+  syn match smlParenR /)/
+
+  syn match smlComment /(\*.*)/
+  " syn match smlComment /(\*\_.*)/
+  "syn match smlAt /@/
+  "syn match smlArrow "=>"
+  syn match smlMapArrow "->"
+  "syn match smlIter "<-"
+  syn match smlCaretL "<"
+  syn match smlCaretR ">"
+  syn match smlDollar "$"
+  syn match smlPlus /+/
+  syn match smlEqual /=/
+  syn match smlMinus /-/
+  syn match smlModulus /%/
+  "syn match smlDivide /\/{1}/
+  "syn match smlMultiply "*"
+  "syn match smlNegation /!/
+  "syn match smlColon /:/
+  syn match smlSemicolon /\;/
+  syn match smlComma /,/
+  syn match smlPeriod /\./
+  "syn match smlUnderscore /_/
+  "syn match smlTodo /???/
+endfunction
+autocmd flat_syntax Syntax sml call s:syntax_sml()
+
+" ---- after/syntax/typescript.vim ----
+" syn match tsEquals /=/
+" syn match tsSemicolon /;/
+" syn match tsColon /:/
+" syn match tsComma /,/
+" syn match tsPeriod /\./
+" syn match tsQuestion '?'
+" syn match tsThis /this/
+" syn match tsReturn /return/
+" syn match tsCast /\sas/
+" syn match tsAnd /&/
+" syn match tsOr /|/
+" " syn match tsCapitalWord /[^a-z"'][A-Z][A-Za-z0-9]*/
+" syn match jsCapitalWord /\<[A-Z][A-Za-z0-9]*\>/
+" syn match tsLessThan /</
+" syn match tsGreaterThan />/
+" syn match tsBracketR /{/
+" syn match tsBracketL /}/
+" syn match tsParenR /(/
+" syn match tsParenL /)/
+" " syn match tsCapitalWord /[A-Z][A-Za-z0-9]*/
+" " syn keyword typescriptKeywords break case catch class const continue debugger 
+" " syn keyword typescriptKeywords default delete do else enum export extends false 
+" " syn keyword typescriptKeyword finally for function if import implements in istanceOf let new null 
+" " syn keyword typescriptKeyword return super switch this throw true try typeof var while with 
+
+"********************************************************
+"***** THEME: meeahmi (was ~/dotfiles/editors/theme/meeahmi.vim)
+"********************************************************
+highlight clear
+
+if exists('syntax_on')
+  syntax reset
+endif
+
+if !has('gui_running') && has('termguicolors')
+  silent! set termguicolors
+endif
+
+let g:colors_name = 'meeahmi'
+
+let s:white =  '#ffffff'
+let s:offwhite =  '#e0e2e4'
+let s:black = '#000000'
+let s:offblack = '#111111'
+let s:red = '#ff5370'
+" let s:darkred = '#400000'
+let s:darkred = '#380015'
+let s:orange = '#e97600'
+let s:yellow = '#ffcd22'
+let s:green = '#93c763'
+let s:cyan = '#89ddff'
+let s:blue = '#678cb1'
+let s:paleblue = '#b2ccd6'
+let s:purple = '#a082bd'
+let s:darkpurple = '#2b0342'
+let s:pink = '#f5bcf1'
+let s:brightpink = '#de1fcf'
+let s:brown = '#c17e70'
+let s:lightgray = '#808080'
+let s:midgray= '#606060'
+let s:darkgray = '#404040'
+let s:tan = '#d2a679'
+let s:beige = '#ead2a8'
+
+let s:bold = 'bold'
+let s:italic = 'italic'
+let s:undercurl = 'undercurl'
+
+
+function! s:SetHighlight(group, fg, bg, attr)
+  let l:attr = a:attr
+
+  if empty(l:attr)
+    let l:attr = 'none'
+  endif
+
+  if !empty(a:fg)
+    exec 'hi ' . a:group . ' guifg=' . a:fg
+  endif
+
+  if !empty(a:bg)
+    exec 'hi ' . a:group . ' guibg=' . a:bg
+  endif
+
+  if !empty(l:attr)
+    exec 'hi ' . a:group . ' gui=' . l:attr
+  endif
+endfun
+
+" ---- General Editor ----
+call s:SetHighlight('ColorColumn', '', s:offblack, '')
+call s:SetHighlight('Cursor', s:black, s:brightpink, '')
+call s:SetHighlight('CursorColumn', '', s:offblack, '')
+call s:SetHighlight('CursorLine', '', s:offblack, '')
+call s:SetHighlight('CursorLineNr', s:midgray, '' , s:bold)
+call s:SetHighlight('ErrorMsg', s:white, s:darkred, s:bold)
+call s:SetHighlight('FoldColumn', s:lightgray, s:black, '')
+call s:SetHighlight('Folded', s:brown, s:black, s:bold)
+call s:SetHighlight('IncSearch', s:white, s:lightgray, '')
+call s:SetHighlight('LineNr', s:midgray, '', '')
+call s:SetHighlight('ModeMsg', s:yellow, '', '')
+call s:SetHighlight('MoreMsg', s:yellow, '', '')
+call s:SetHighlight('NonText', s:lightgray, '', '')
+call s:SetHighlight('Normal', s:offwhite, s:black, '')
+call s:SetHighlight('Pmenu', s:white, s:darkpurple, '')
+call s:SetHighlight('PmenuSel', s:black, s:brightpink, s:bold)
+call s:SetHighlight('PmenuSbar', '', s:darkgray, '')
+call s:SetHighlight('PmenuThumb', '', s:lightgray, '')
+call s:SetHighlight('Question', s:blue, '', '')
+call s:SetHighlight('Search', s:white, s:lightgray, '')
+call s:SetHighlight('SignColumn', '', s:black, '')
+call s:SetHighlight('SpecialKey', s:lightgray, '', '')
+call s:SetHighlight('SpellCap', s:blue, '', s:undercurl)
+call s:SetHighlight('SpellBad', s:darkred, '', s:undercurl)
+call s:SetHighlight('StatusLine', s:pink, s:darkpurple, '')
+call s:SetHighlight('StatusLineNC', s:brightpink, s:darkpurple, '')
+call s:SetHighlight('TabLineFill', s:pink, s:black, '')
+call s:SetHighlight('TabLineSel', s:black, s:darkgray, '')
+call s:SetHighlight('Title', s:pink, '', '')
+call s:SetHighlight('Todo', s:white, s:darkgray, s:italic)
+call s:SetHighlight('VertSplit', s:darkpurple, '', '')
+call s:SetHighlight('Visual', s:brightpink, s:darkgray, '')
+call s:SetHighlight('WarningMsg', s:red, '', '')
+call s:SetHighlight('WildMenu', s:black, s:cyan, '')
+
+" ---- Syntax ----
+call s:SetHighlight('Boolean', s:green, '', '')
+call s:SetHighlight('Delimiter', s:tan, '', '')
+call s:SetHighlight('Character', s:red, '', '')
+call s:SetHighlight('Comment', s:midgray, '', s:italic)
+call s:SetHighlight('Conceal', s:brown, s:black, '')
+call s:SetHighlight('Constant', s:white, '', '')
+call s:SetHighlight('Conditional', s:green, '', '')
+call s:SetHighlight('Constructor', s:green, '', '')
+call s:SetHighlight('Error', '', s:darkred, '')
+call s:SetHighlight('Exception', s:green, '', '')
+call s:SetHighlight('Function', s:offwhite, '', '')
+call s:SetHighlight('Identifier', s:offwhite, '', '')
+call s:SetHighlight('Include', s:purple, '', '')
+call s:SetHighlight('Keyword', s:green, '', '')
+call s:SetHighlight('Statement', s:blue, '', '')
+call s:SetHighlight('Operator', s:cyan, '', '')
+call s:SetHighlight('PreProc', s:cyan, '', '')
+call s:SetHighlight('Define', s:purple, '', '')
+call s:SetHighlight('Macro', s:purple, '', '')
+call s:SetHighlight('Number', s:yellow, '', '')
+call s:SetHighlight('String', s:orange, '', '')
+call s:SetHighlight('Structure', s:cyan, '', '')
+call s:SetHighlight('Special', s:brightpink, '', '')
+call s:SetHighlight('Type', s:blue, '', '')
+call s:SetHighlight('Underlined', s:blue, '', '')
+
+" ---- Plugins ----
+call s:SetHighlight('MatchParen', s:cyan, s:brightpink, s:bold) " -- built-in matchparen
+call s:SetHighlight('Directory', s:pink, '', '') " -- built-in (also nerdtree)
+call s:SetHighlight('NerdTreeCWD', s:white, '', '') " -- nerdtree
+call s:SetHighlight('NerdTreeFile', s:purple, '', '') " -- nerdtree
+call s:SetHighlight('NERDTree', '', s:black, '') " -- nerdtree
+" [plugin: vim-gitgutter]
+" call s:SetHighlight('GitGutterAdd', s:green, '', '') " -- vim-gitgutter
+" call s:SetHighlight('GitGutterChange', s:yellow, '', '') " -- vim-gitgutter
+" call s:SetHighlight('GitGutterChangeDelete', s:orange, '', '') " -- vim-gitgutter
+" call s:SetHighlight('GitGutterDelete', s:red, '', '') " -- vim-gitgutter"
+
+" ---- Lang Override ----
+" ####### Python ######
+" can't override explicitly set things from TreeSitter
+" hi pythonDecorator guifg=#ff0000 gui=bold
+call s:SetHighlight('pythonDecoratorName', s:red, '', '')
+" hi pythonDecorator guifg=#ff0000 gui=bold
+hi pythonFunction guifg=#ffffff
+call s:SetHighlight('pyDocString', s:midgray, '', '')
+hi pyDocString guifg=#00ff00 guibg=NONE
+
+" ####### Markdown ######   (no treesitter parser as of 12/22/21)?
+call s:SetHighlight('markdownBold', s:yellow, '', 'bold')
+call s:SetHighlight('markdownCode', s:cyan, '', '')
+call s:SetHighlight('markdownCodeBlock', s:cyan, '', '')
+call s:SetHighlight('markdownCodeDelimiter', s:cyan, '', '')
+call s:SetHighlight('markdownHeadingDelimiter', s:green, '', '')
+call s:SetHighlight('markdownHeadingRule', s:midgray, '', '')
+call s:SetHighlight('markdownId', s:purple, '', '')
+call s:SetHighlight('markdownItalic', s:blue, '', 'italic')
+call s:SetHighlight('markdownListMarker', s:orange, '', '')
+call s:SetHighlight('markdownOrderedListMarker', s:orange, '', '')
+call s:SetHighlight('markdownRule', s:midgray, '', '')
+call s:SetHighlight('markdownUrl', s:purple, '', '')
+call s:SetHighlight('markdownUrlTitleDelimiter', s:green, '', '')
+
+call s:SetHighlight('typescriptUnaryOp', s:cyan, '', '')
+call s:SetHighlight("jsonFold", '', '', '')
+call s:SetHighlight("jsonCommentError", s:darkgray, '', '')
+call s:SetHighlight("jsonBoolean", s:green, '', '')
+
+
+call s:SetHighlight('PreProc', s:purple, '', '')
+
+"********************************************************
+"******** PLUGINS — COMMENTED OUT ***********************
+"********************************************************
+" " To enable a plugin: move its Plug line into the plug#begin()/plug#end()
+" " block near the top, uncomment it, uncomment its config below, then run
+" " :PlugInstall. (nvim-only plugins from editors/nvim are left out:
+" " gitsigns.nvim -> replaced by vim-gitgutter, nvim-treesitter + playground.)
+
+" " ---- Plug lines (from plugins/plugins.vim, minus the active/nvim-only ones) ----
+" " display buffers under statusline
+" Plug 'b4b4r07/vim-buftabs'
+" " surround terms
+" Plug 'tpope/vim-surround', {'autoload': {'filetypes': ['text','rust','typescript','scala','java','python', 'cpp', 'javascript', 'hcl']}}
+" " regex helper: highlights regions as you type in regex searches
+" Plug 'markonm/traces.vim'
+" " show ctags in side bar (requires ctags to be installed)
+" Plug 'majutsushi/tagbar'
+" " conquer of completion (LSP client; works in Vim 9 too)
+" Plug 'neoclide/coc.nvim', {'branch': 'release'}
+" " comment shortcuts
+" Plug 'tpope/vim-commentary'
+" " edit filesytem from vim commands
+" Plug 'tpope/vim-eunuch'
+" " search a line with 2 characters
+" Plug 'justinmk/vim-sneak'
+" " automatch parens
+" Plug 'jiangmiao/auto-pairs'
+" " git signs in the gutter (Vim replacement for gitsigns.nvim)
+" Plug 'airblade/vim-gitgutter'
+" " show marks labels in the gutter
+" Plug 'kshenoy/vim-signature'
+" " color to icons in nerdtree (this must come AFTER vim-devicons)
+" Plug 'tiagofumo/vim-nerdtree-syntax-highlight'
+" " enhanced start screen
+" Plug 'mhinz/vim-startify'
+" " highlights color values
+" Plug 'chrisbra/colorizer'
+" " highlight yanked text
+" Plug 'machakann/vim-highlightedyank'
+" " dotted-line indent guide
+" Plug 'Yggdroot/indentLine'
+" Plug 'puremourning/vimspector'
+" Plug 'liuchengxu/vim-which-key'
+" Plug 'szw/vim-maximizer'
+" Plug 'alvan/vim-closetag'
+" Plug 'NoahTheDuke/vim-just'
+" Plug 'pearofducks/ansible-vim'
+
+" " ---- plugin configs (in the order plugins/plugins.vim sourced them) ----
+"
+" " ---- plugins/configs/colorizer.vim ----
+" nnoremap <M-8> :ColorToggle<CR>
+" command! CT :exec('ColorToggle')
+"
+" " ---- plugins/configs/indentline.vim ----
+" "let g:indentLine_enabled=1
+" let g:indentLine_color_gui = "#4d0454"
+" let g:indentLine_char = '┆'
+"
+" let g:indentLine_fileTypeExclude = ['json']
+"
+" " ---- plugins/configs/tagbar.vim ----
+" " CTags must be installed on system
+" "set g:tagbar_ctags_bin
+" nnoremap <A-3> :TagbarToggle<CR>
+"
+" let g:tagbar_show_linenumbers = 1
+" let g:tagbar_compact = 1
+" let g:tagbar_foldlevel = 0
+"
+" " autocmd VimEnter * call tagbar#SetFoldLevel(0,0)
+" " autocmd BufEnter * :TagbarSetFoldLevel 0<CR> 
+"
+" " ---- plugins/configs/vim-bufferline.vim ----
+" " TODO command to toggle this on/off
+" let g:bufferline_echo = 0
+"
+" " nmap <leader>B :call <SID>ToggleBufferline()<CR>
+" " nmap <leader>Y :call <SID>MyBufferlineRefresh()<CR>
+"
+" " function! <SID>ToggleBufferline()
+" " 	if g:bufferline_echo == 1
+" " 		let g:bufferline_echo = 0
+" " 	else
+" " 		let g:bufferline_echo = 1
+" " 	endif
+" " 	echo g:bufferline_echo
+" " endfunc
+"
+" " function! <SID>MyBufferlineRefresh()
+" " 	call bufferline#refresh_status()
+" " endfunction
+" "command! Bufferline :exec('source $NVIM_HOME/init.vim')
+"
+" " ---- plugins/configs/vim-commentary.vim ----
+" nnoremap <space>/ :Commentary<CR>
+" vnoremap <space>/ :Commentary<CR>
+"
+" autocmd FileType racket setlocal commentstring=;;\ %s
+" au BufNewFile,BufRead .Xresources setlocal commentstring=!\ %s
+" autocmd FileType cpp setlocal commentstring=//\ %s
+" autocmd FileType json setlocal commentstring=//\ %s
+" autocmd FileType bash setlocal commentstring=#\ %s
+" autocmd FileType terraform setlocal commentstring=#\ %s
+" autocmd FileType javascript.jsx setlocal commentstring={/*\ %s\ */}
+" autocmd FileType javascript setlocal commentstring=//\ %s
+" autocmd FileType lua setlocal commentstring=--\ %s
+" autocmd FileType hcl setlocal commentstring=#\ %s
+" autocmd FileType sml setlocal commentstring=(*\ %s\ *)
+"
+" " ---- plugins/configs/vim-highlightedyank.vim ----
+" let g:highlightedyank_highlight_duration = 1000
+" " highlight HighlightedyankRegion gui='#0e1122'
+"
+" " ---- plugins/configs/coc/coc-general.vim ----
+" " Configuration for coc.nvim
+"
+" " If hidden is not set, TextEdit might fail.
+" set hidden
+"
+" " Some servers have issues with backup files
+" set nobackup
+" set nowritebackup
+"
+" " You will have a bad experience with diagnostic messages with the default 4000.
+" set updatetime=300
+"
+" " Don't give |ins-completion-menu| messages.
+" set shortmess+=c
+"
+" " Always show signcolumns
+" set signcolumn=yes
+"
+" " Use tab for trigger completion with characters ahead and navigate.
+" " Use command ':verbose imap <tab>' to make sure tab is not mapped by other plugin.
+" inoremap <silent><expr> <TAB>
+"       \ pumvisible() ? "\<C-n>" :
+"       \ <SID>check_back_space() ? "\<TAB>" :
+"       \ coc#refresh()
+" inoremap <expr><S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
+"
+" " Used in the tab autocompletion for coc
+" function! s:check_back_space() abort
+"   let col = col('.') - 1
+"   return !col || getline('.')[col - 1]  =~# '\s'
+" endfunction
+"
+" " Use <c-space> to trigger completion.
+" " inoremap <silent><expr> <c-space> coc#refresh()
+"
+" " Use <cr> to confirm completion, `<C-g>u` means break undo chain at current position.
+" " Coc only does snippet and additional edit on confirm.
+" inoremap <expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>"
+"
+" " Use `[g` and `]g` to navigate diagnostics
+" nmap <silent> [g <Plug>(coc-diagnostic-prev)
+" nmap <silent> ]g <Plug>(coc-diagnostic-next)
+"
+" " Remap keys for gotos
+" nmap <silent> gd <Plug>(coc-definition)
+" nmap <silent> gt <Plug>(coc-type-definition)
+" nmap <silent> gi <Plug>(coc-implementation)
+" nmap <silent> gr <Plug>(coc-references)
+"
+" " Used to expand decorations in worksheets
+" " nmap <Leader>ws <Plug>(coc-metals-expand-decoration)
+"
+" nnoremap <silent> <leader>ce      :<c-u>CocEnable<CR>
+" nnoremap <silent> <leader>cd      :<c-u>CocDisable<CR>
+" " Use K to either doHover or show documentation in preview window
+" nnoremap <silent> K :call <SID>show_documentation()<CR>
+"
+" function! s:show_documentation()
+"   if (index(['vim','help'], &filetype) >= 0)
+"     execute 'h '.expand('<cword>')
+"   else
+"     call CocAction('doHover')
+"   endif
+" endfunction
+"
+" " Highlight symbol under cursor on CursorHold
+" autocmd CursorHold * silent call CocActionAsync('highlight')
+"
+" " Remap for rename current word
+" nmap <leader>rn <Plug>(coc-rename)
+"
+" " OVERIDDEN: <leader>f mapped to FZF's :Files command
+" " Remap for format selected region
+" " xmap <leader>f  <Plug>(coc-format-selected)
+" vmap <leader>t  <Plug>(coc-format-selected)
+" nmap <leader>t  <Plug>(coc-format-selected)
+" nmap <leader>F  <Plug>(coc-format)
+"
+"
+" " OVERIDDEN: <leader>a mapped to coc-actions
+" " Remap for do codeAction of selected region  (coc-actions)
+" " function! s:cocActionsOpenFromSelected(type) abort
+" "   execute 'CocCommand actions.open ' . a:type
+" " endfunction
+" " xmap <silent> <leader>a :<C-u>execute 'CocCommand actions.open ' . visualmode()<CR>
+" " nmap <silent> <leader>a :<C-u>set operatorfunc=<SID>cocActionsOpenFromSelected<CR>g@
+" " Remap for do codeAction of selected region, ex: `<leader>aap` for current paragraph
+" "<leader>a then..
+"     " <leader>a for the current selected range
+"     " <leader>aw for the current word
+"     " <leader>aas for the current sentence
+"     " <leader>aap for the current paragraph
+" "
+" " xmap <leader>a  <Plug>(coc-codeaction-selected)
+" " nmap <leader>a  <Plug>(coc-codeaction-selected)
+"
+" " Remap for do codeAction of current line
+" " nmap <leader>a  <Plug>(coc-codeaction)
+" " nmap <leader>ca  <Plug>(coc-codeaction)
+" " nmap <leader> ca <Plug>(coc-codeaction-line)
+" " xmap <leader> ca <Plug>(coc-codeaction-selected)
+" " nmap <leader> cA <Plug>(coc-codeaction)
+"
+" nmap <silent> ga <Plug>(coc-codeaction-line)
+" xmap <silent> ga <Plug>(coc-codeaction-selected)
+" nmap <silent> gA <Plug>(coc-codeaction)
+" " Fix autofix problem of current line
+" nmap <leader>qf  <Plug>(coc-fix-current)
+"
+" " Use `:Format` to format current buffer
+" command! -nargs=0 Format :call CocAction('format')
+"
+" " Use `:Fold` to fold current buffer
+" command! -nargs=? Fold :call     CocAction('fold', <f-args>)
+"
+" " Trigger for code actions
+" " Make sure `"codeLens.enable": true` is set in your coc config
+" nnoremap <leader>cl :<C-u>call CocActionAsync('codeLensAction')<CR>
+"
+" " Show all diagnostics
+" nnoremap <silent> <space>d  :<C-u>CocList diagnostics<cr>
+" " " Manage extensions
+" " nnoremap <silent> <space>e  :<C-u>CocList extensions<cr>
+" " Show commands
+" nnoremap <silent> <space>c  :<C-u>CocList commands<cr>
+" " Find symbol of current document
+" nnoremap <silent> <space>o  :<C-u>CocList outline<cr>
+" " Search workspace symbols
+" "nnoremap <silent> <space>s  :<C-u>CocList -I symbols<cr>
+" " Do default action for next item.
+" nnoremap <silent> <space>j  :<C-u>CocNext<CR>
+" " Do default action for previous item.
+" nnoremap <silent> <space>k  :<C-u>CocPrev<CR>
+" " Resume latest coc list
+" nnoremap <silent> <space>p  :<C-u>CocListResume<CR>
+"
+" " Notify coc.nvim that <enter> has been pressed.
+" " Currently used for the formatOnType feature.
+" inoremap <silent><expr> <cr> pumvisible() ? coc#_select_confirm()
+"       \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+"
+"
+" augroup mygroup
+"   autocmd!
+"   " Setup formatexpr specified filetype(s).
+"   autocmd FileType scala setl formatexpr=CocAction('formatSelected')
+"   " Update signature help on jump placeholder
+"   autocmd User CocJumpPlaceholder call CocActionAsync('showSignatureHelp')
+" augroup end
+"
+" nnoremap <A-4> :CocOutline<CR>
+"
+" function! s:check_back_space() abort
+"   let col = col('.') - 1
+"   return !col || getline('.')[col - 1]  =~ '\s'
+" endfunction
+"
+" " Insert <tab> when previous text is space, refresh completion if not.
+" inoremap <silent><expr> <TAB>
+" \ coc#pum#visible() ? coc#pum#next(1):
+" \ <SID>check_back_space() ? "\<Tab>" :
+" \ coc#refresh()
+" inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
+"
+" inoremap <expr> <cr> coc#pum#visible() ? coc#_select_confirm() : "\<CR>"
+"
+" " Not all of these have custom configs, but config changes should be made to these files
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-actions.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-clangd.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-css.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-go.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-html.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-json.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-marketplace.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-metals.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-rust-analyzer.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-snippets.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-terminal.vim
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-tslint-plugin.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-tsserver.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-xml.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-pyright.vim  (inlined in this file)
+" " source $NVIM_HOME/plugins/configs/coc/extensions/coc-yank.vim
+"
+" " ---- plugins/configs/coc/extensions/coc-actions.vim ----
+" " displays available CocActions in a small buffer (like import, snippets, etc)
+" nmap <silent> <leader>a :<C-u>execute 'CocCommand actions.open ' . visualmode()<CR>
+"
+" " ---- plugins/configs/vim-startify.vim ----
+" let header = "
+"  \    [[                                             ]]\n
+"  \    [[                                             ]]\n
+"  \    [[                                             ]]\n
+"  \    [[                                             ]]\n
+"  \    [[                                       ]]\n
+"  \    [[                                             ]]\n
+"  \    [[                                             ]]\n
+"  \    [[                                             ]]"
+"
+" let g:startify_custom_header =
+"        \ startify#pad(split(header, '\n'))
+"        " \ startify#pad(split(system('figlet -w 100 VIM2020'), '\n'))
+"
+" let g:startify_bookmarks = [
+"             \ { 'b': '~/.bashrc' },
+"             \ { 'c': '~/.config/i3/config' },
+"             \ { 'd': '~/dotfiles' },
+"             \ { 'i': '~/.config/nvim/init.vim' },
+"             \ { 'm': '~/dotfiles/editors/theme/meeahmi.vim' },
+"             \ { 'o': '~/dotfiles/editors/nvim/coc-settings.json' },
+"             \ { 'p': '~/.config/nvim/plugins/plugins.vim' },
+"             \ { 'x': '~/.Xresources' },
+"             \ { 'z': '~/.zshrc' },
+"             \ ]
+"
+"
+" " start startify and nerdtree on open
+" autocmd VimEnter *
+"             \   if !argc()
+"             \ |   Startify
+"             \ |   NERDTree
+"             \ |   wincmd w
+"             \ | endif
+"
+" let g:startify_change_to_dir = 0
+"
+" " ---- plugins/configs/vim-which-key.vim ----
+" let g:mapleader="\<Space>"
+" " let g:maplocalleader = ','
+" " nnoremap <silent> <leader> :WhichKey '<Space>'<CR>
+" nnoremap <silent> <leader>w      :<c-u>WhichKey '<Space>'<CR>
+" nnoremap <silent> <localleader> :<c-u>WhichKey '<C-W>'<CR>
+"
+" set timeoutlen=1000
+"
+"
+" " let g:which_key_map = {}
+"
+" " let g:which_key_map['w'] = {
+" "       \ 'name' : '+windows' ,
+" "       \ 'w' : ['<C-W>w'     , 'other-window']          ,
+" "       \ 'd' : ['<C-W>c'     , 'delete-window']         ,
+" "       \ '-' : ['<C-W>s'     , 'split-window-below']    ,
+" "       \ '|' : ['<C-W>v'     , 'split-window-right']    ,
+" "       \ '2' : ['<C-W>v'     , 'layout-double-columns'] ,
+" "       \ 'h' : ['<C-W>h'     , 'window-left']           ,
+" "       \ 'j' : ['<C-W>j'     , 'window-below']          ,
+" "       \ 'l' : ['<C-W>l'     , 'window-right']          ,
+" "       \ 'k' : ['<C-W>k'     , 'window-up']             ,
+" "       \ 'H' : ['<C-W>5<'    , 'expand-window-left']    ,
+" "       \ 'J' : [':resize +5'  , 'expand-window-below']   ,
+" "       \ 'L' : ['<C-W>5>'    , 'expand-window-right']   ,
+" "       \ 'K' : [':resize -5'  , 'expand-window-up']      ,
+" "       \ '=' : ['<C-W>='     , 'balance-window']        ,
+" "       \ 's' : ['<C-W>s'     , 'split-window-below']    ,
+" "       \ 'v' : ['<C-W>v'     , 'split-window-below']    ,
+" "       \ '?' : ['Windows'    , 'fzf-window']            ,
+" "       \ }
+"
+" " ---- plugins/configs/vimspector.vim ----
+" "F3 vimspector#Stop(
+" "F4 vimspector#Restart()
+" "F5 vimspector#Continue()
+" "F6 vimspector#Pause()
+" "F8 vimspector#AddFunctionBreakpoint('<cexpr>')   //current line
+" "<leader>F8 vimspector#RunToCursor()
+" "F9 vimspector#ToggleBreakpoint()
+" "<leader>F9 vimspector#ToggleConditionalBreakpoint()
+" "F10 vimspector#StepOver()
+" "F11 vimspector#StepInto()
+" "F12 vimspector#StepOut()
+" "
+" let g:vimspector_enable_mappings = 'HUMAN'
+" "F6 vimspector#Pause()
+" nmap <leader>dd :call vimspector#Launch()<CR>
+" nmap <leader>dc :call vimspector#ClearBreakpoints()<CR>
+" nmap <leader>ds :call vimspector#Stop()<CR>
+" nmap <leader>dl :call vimspector#ListBreakpoints()<CR>
+" nmap <leader>dx :VimspectorReset<CR>
+" nmap <leader>de :VimspectorEval
+" nmap <leader>do :VimspectorShowOutput
+" nmap <leader>dw :call AddToWatch()<CR>
+"
+" func! AddToWatch()
+"   let word = expand("<cexpr>")
+"   call vimspector#AddWatch(word)
+" endfunction
+"
+"
+" nmap <A-i> <Plug>VimspectorBalloonEval
+" " nmap <A-l>:call vimspector#ListBreakpoints()<CR>
+"
+" let g:vimspector_sidebar_width = 10 "default = 50
+" let g:vimspector_bottombar_height = 5 "default = 10
+"
+" " nnoremap <A-e> :call vimspector#Evaluate(' "'.input('Evaluate: ').'"')<cr>
+" nnoremap <A-e> :call vimspector#Evaluate(input('Evaluate: '))<cr>
+"
+" " ---- plugins/configs/vim-maximizer.vim ----
+" noremap <leader>M :MaximizerToggle!<CR>
+"
+" " ---- plugins/configs/vim-gitgutter.vim ----
+" nnoremap <M-g> :GitGutterSignsToggle<CR>
+"
+" " ---- plugins/configs/local_config.vim (machine-local, gitignored) ----
+" source $HOME/dotfiles/editors/nvim/plugins/configs/local_config.vim
+
+" " ---- coc-settings.json (coc reads this from ~/.vim or ~/vimfiles; to inline
+" " ---- it, convert to a dict in g:coc_user_config) ----
+"
+" " ---- coc-settings.json ----
+" " {
+" "   "diagnostic.showUnused": false,
+" "   "coc.preferences.formatOnType": false,
+" "   "codeLens.enable": false,
+" "   "bashIde.formatting.provider": "shfmt",
+" "   "bashIde.formatting.shfmtArgs": ["-w"],
+" "   "sh.formatting.provider": "shfmt",
+" "   "clangd.inlayHints.enable": false,
+" "   // "python.analysis.diagnosticMode": "openFilesOnly",
+" "   "pyright.enable": true,
+" "   "python.analysis.diagnosticMode": "all",
+" "   // "python.analysis.stubPath": "typings",
+" "   // "python.pythonPath": "~/.pyenv/shims/python",
+" "   // "python.venvPath": "$POETRY_VENV_HOME",
+" "   // use in coc-pyright
+" "   "python.formatting.provider": "ruff",
+" "   "python.linting.ruffEnabled": true,
+" "   "python.linting.ruffArgs": ["--config", "~/Dev/python/funstruct/pyproject.toml"],
+" "   "python.linting.mypyEnabled": true,
+" "   "python.linting.mypyArgs": [
+" "       "--enable-incomplete-feature=NewGenericSyntax"
+" "     ]
+" "   ,
+" "   // used in coc-ruff/coc-mypy
+" "   "mypy-type-checker.args": [
+" "     "--config-file=pyproject.toml",
+" "     "--enable-incomplete-feature=NewGenericSyntax"
+" "
+" "   ],
+" "   // "python.linting.pyrightEnabled": false,
+" "   // "python.linting.mypyArgs": ["--config", "~/Dev/python/funstruct/pyproject.toml"],
+" "   // "python.linting.enabled": true,
+" "   // "python.formatting.provider": "black",                      
+" "   // "python.formatting.blackPath": "~/.pyenv/shims/black",      
+" "   // "python.formatting.blackArgs": ["--target-version", "py312"],
+" "   // "pyright.trace.server": "verbose",
+" "   // "pyright.disableProgressNotifications": true,
+" "   // "pyright.organizeimports.provider": "pyright",
+" "   "inlayHint.enable": false,
+" "   "tsserver.tsconfigpath": "./tsconfig.json",
+" "   "prettier.configPath": "./.prettierrc",
+" "   "eslint.options": {
+" "     "overrideConfigFile": "./.eslintrc.js"
+" "   },
+" "   "eslint.run": "onSave",
+" "   // "tsserver.enableJavascript": true,
+" "   // "tsserver.trace.server": "verbose",
+" "   // "tsserver.log": "normal",
+" "   // "tsserver.reportStyleChecksAsWarnings": true,
+" "   // "javascript.referencesCodeLens.enable": false,
+" "   // "javascript.showUnused": false,
+" "   // "javascript.suggest.autoImports": true,
+" "   // "javascript.suggest.enabled": true,
+" "   // "javascript.suggestionActions.enabled": true,
+" "   // "typescript.referencesCodeLens.enable": false,
+" "   // "typescript.format.enabled": true,
+" "   // "typescript.format.provider": "prettier",
+" "   // "typescript.suggestionActions.enabled": true,
+" "   // "eslint.format.enable": false,
+" "   // "eslint.run": "onSave",
+" "   // "eslint.codeAction.showDocumentation": {
+" "   //   "enable": true
+" "   // },
+" "   // "prettier.trailingComma": "es5",
+" "   // "prettier.semi": false,
+" "   // "prettier.proseWrap": "always",
+" "   // "prettier.printWidth": 100,
+" "   // "prettier.bracketSpacing": true,
+" "   "coc.preferences.formatOnSaveFiletypes": [],
+" "   // "yaml.schemas": {
+" "   //   "kubernetes": "*.yaml"
+" "   // },
+" "   "json.schemaDownload.enable": {
+" "     "type": "boolean",
+" "     "default": true,
+" "     "description": "When enabled, JSON schemas can be fetched from http and https locations.",
+" "     "tags": ["usesOnlineServices"]
+" "   },
+" "   "json.schemas": {
+" "     "type": "array",
+" "     "scope": "resource",
+" "     "description": "Schemas associations for json files",
+" "     "default": [],
+" "     "items": {
+" "       "type": "object",
+" "       "default": {
+" "         "fileMatch": ["/my-file"],
+" "         "url": "schemaURL"
+" "       },
+" "       "properties": {
+" "         "url": {
+" "           "type": "string",
+" "           "default": "/user.schema.json"
+" "         },
+" "         "fileMatch": {
+" "           "type": "array",
+" "           "items": {
+" "             "type": "string",
+" "             "default": "MyFile.json"
+" "           },
+" "           "minItems": 1,
+" "           "description": "File pattern to match."
+" "         },
+" "         "schema": {
+" "           "$ref": "http://json-schema.org/draft-07/schema#",
+" "           "description": "Url of json schema, support file/url protocol."
+" "         }
+" "       }
+" "     }
+" "   },
+" "   "diagnostic-languageserver.formatFiletypes": {
+" "     // format `sh` (includes `bash`) files using formatter defined below
+" "     "sh": "shfmt"
+" "   },
+" "   "languageserver": {
+" "     "terraform": {
+" "       "command": "terraform-ls",
+" "       "args": ["serve"],
+" "       "filetypes": ["terraform", "tf", "hcl"],
+" "       "initializationOptions": {},
+" "       "settings": {}
+" "     },
+" "     // "bash": {
+" "     //   "command": "bash-language-server",
+" "     //   "args": ["start"],
+" "     //   "filetypes": ["sh"],
+" "     //   "ignoredRootPaths": ["~"]
+" "     // },
+" "     "haskell": {
+" "       "command": "haskell-language-server-wrapper",
+" "       "args": ["--lsp"],
+" "       "rootPatterns": ["*.cabal", "stack.yaml", "cabal.project", "package.yaml", "hie.yaml"],
+" "       "filetypes": ["haskell", "lhaskell"]
+" "     }
+" "   },
+" "   // "java.import.gradle.java.home": "/Users/andrew.stefanich/.sdkman/candidates/java/11.0.12-zulu"
+" " }
+
+" " ---- .vimspector.json (vimspector's global adapter/config file) ----
+"
+" " ---- .vimspector.json ----
+" " {
+" "   "adapters": {
+" "     "python-remote-5680": {
+" "       "port": "5680",
+" "       "launch": {
+" "         "remote": {
+" "           "launchCommand": [
+" "             "python",
+" "             "-m",
+" "             "debugpy",
+" "             "--listen",
+" "             "0.0.0.0:5680",
+" "             "%CMD%"
+" "           ]
+" "         }
+" "       }
+" "     },
+" "     "go-remote-delve": {
+" "       "port": "5681",
+" "       "launch": {
+" "         "remote": {
+" "           "launchCommand": [
+" "             "dlv",
+" "             "attach"
+" "           ]
+" "         }
+" "       }
+" "     },
+" "     "go-remote-vs": {
+" "       "port": "5681",
+" "       "connect": {
+" "         "host": "127.0.0.1",
+" "         "port": 5681
+" "       },
+" "       "adapter": "delve",
+" "       "mode": "remote"
+" "     }
+" "   },
+" "   "configurations": {
+" "     "py": {
+" "       "adapter": "python-remote-5680",
+" "       "breakpoints": {
+" "         "exception": {
+" "           "raised": "N",
+" "           "uncaught": "N",
+" "           "userUnhandled": "N"
+" "         }
+" "       },
+" "       "remote-request": "attach",
+" "       "configuration": {
+" "         "request": "attach",
+" "         "justMyCode": true,
+" "         "pathMappings": [
+" "           {
+" "             "localRoot": "${workspaceRoot}",
+" "             "remoteRoot": "${workspaceRoot}"
+" "           }
+" "         ]
+" "       }
+" "     },
+" "     "godelve": {
+" "       "adapter": "go-remote-delve",
+" "       "breakpoints": {
+" "         "exception": {
+" "           "raised": "N",
+" "           "uncaught": "N",
+" "           "userUnhandled": "N"
+" "         }
+" "       },
+" "       "remote-request": "attach",
+" "       "configuration": {
+" "         "request": "attach",
+" "         "mode": "remote",
+" "         "host": "127.0.0.1",
+" "         "port": 5681,
+" "         "justMyCode": true,
+" "         "pathMappings": [
+" "           {
+" "             "localRoot": "${workspaceRoot}",
+" "             "remoteRoot": "${workspaceRoot}"
+" "           }
+" "         ]
+" "       }
+" "     },
+" "     "govs": {
+" "       "adapter": "go-remote-vs",
+" "       "breakpoints": {
+" "         "exception": {
+" "           "raised": "N",
+" "           "uncaught": "N",
+" "           "userUnhandled": "N"
+" "         }
+" "       },
+" "       "remote-request": "attach",
+" "       "configuration": {
+" "         "request": "attach",
+" "         "mode": "remote",
+" "         "host": "127.0.0.1",
+" "         "port": 5681,
+" "         "justMyCode": true,
+" "         "pathMappings": [
+" "           {
+" "             "localRoot": "${workspaceRoot}",
+" "             "remoteRoot": "${workspaceRoot}"
+" "           }
+" "         ]
+" "       }
+" "     }
+" "   }
+" " }
+
+"********************************************************
+"** CONFIG FILES THAT EXISTED BUT WERE NEVER SOURCED ****
+"********************************************************
+"
+" " ---- plugins/configs/auto-pairs.vim ----
+" " let g:AutoPairsShortcutToggle = <M-6>
+"
+" " ---- plugins/configs/far.vim ----
+" set lazyredraw            " improve scrolling performance when navigating through large results
+" set regexpengine=1        " use old regexp engine
+" set ignorecase smartcase  " ignore case only when the pattern contains no capital letters
+"
+" let g:far#enable_undo=1
+" let g:far#highlight_match=0
+" let g:far#preview_window_height=20
+" " search recursive from current directory
+" let g:far#default_file_mask='**/*'
+" let g:far#window_layout='current'
+"
+" " shortcut for far.vim find
+" nnoremap <leader>s :Farf<cr>
+" vnoremap <leader>s :Farf<cr>
+"
+" " shortcut for far.vim replace
+" nnoremap <leader>R  :Farr<cr>
+" vnoremap <leader>R  :Farr<cr>
+"
+" " yo
+"
+" " ---- plugins/configs/neoformat.vim ----
+" " autocmd BufWritePre *.sml, *.sig NeoFormat
+" " nmap <leader>y  <Plug>(coc-format)
+" nmap <leader>nf :Neoformat<CR>
+"
+" " ---- plugins/configs/python-syntax.vim ----
+" " let g:python_highlight_builtin_types = 1
+"
+" " ---- plugins/configs/rainbow.vim ----
+" " TODO only activate on Racket/Lisp files
+" "toggle with M-0 or :RainbowToggle
+" let g:rainbow_active = 0
+" " autocmd FileType racket let g:rainbow_active = 1
+" " autocmd FileType racket setlocal shiftwidth=16
+" " autocmd FileType racket let g:rainbow_active = 1
+" nnoremap <M-0> :RainbowToggle<CR>
+"
+" " ---- plugins/configs/vim-better-sml.vim ----
+" let g:sml_smlnj_executable = "/usr/bin/smlnj"
+" let g:sml_mlton_executable = "/usr/bin/mlton"
+" " let g:sml_repl_backend = "neovim"
+" let g:sml_repl_backend = "vimux"
+" let g:sml_auto_create_def_use = 'mlb'
+"
+"
+" augroup vimbettersml
+"   au!
+"
+"   " ----- Keybindings -----
+"
+"   au FileType sml nnoremap <silent> <buffer> <leader>t :SMLTypeQuery<CR>
+"   au FileType sml nnoremap <silent> <buffer> gd :SMLJumpToDef<CR>
+"
+"   " open the REPL terminal buffer
+"   au FileType sml nnoremap <silent> <buffer> <leader>is :SMLReplStart<CR>
+"   " close the REPL (mnemonic: k -> kill)
+"   au FileType sml nnoremap <silent> <buffer> <leader>ik :SMLReplStop<CR>
+"   " build the project (using CM if possible)
+"   au FileType sml nnoremap <silent> <buffer> <leader>ib :SMLReplBuild<CR>
+"   " for opening a structure, not a file
+"   au FileType sml nnoremap <silent> <buffer> <leader>io :SMLReplOpen<CR>
+"   " use the current file into the REPL (even if using CM)
+"   au FileType sml nnoremap <silent> <buffer> <leader>iu :SMLReplUse<CR>
+"   " clear the REPL screen
+"   au FileType sml nnoremap <silent> <buffer> <leader>ic :SMLReplClear<CR>
+"   " set the print depth to 100
+"   au FileType sml nnoremap <silent> <buffer> <leader>ip :SMLReplPrintDepth<CR>
+"
+"   " ----- Other settings -----
+"
+"   " Uncomment to try out conceal characters
+"   "au FileType sml setlocal conceallevel=2
+"
+"   " Uncomment to try out same-width conceal characters
+"   "let g:sml_greek_tyvar_show_tick = 1
+" augroup END
+"
+" " ---- plugins/configs/vim-buftabs.vim ----
+" let g:buftabs_enabled = 1
+" let g:buftabs_in_statusline = 1
+" let g:buftabs_in_cmdline = 0
+" let g:buftabs_only_basename = 1
+" let g:buftabs_active_highlight_group = "Visual"
+" let g:buftabs_inactive_highlight_group = ""
+" let g:buftabs_statusline_highlight_group = ""
+" let g:buftabs_marker_start = "["
+" let g:buftabs_marker_end = "]"
+" let g:buftabs_separator = "-"
+" let g:buftabs_marker_modified = "!!"
+"
+" " ---- plugins/configs/vim-closetag.vim ----
+" let g:closetag_filenames = '*.html, *.xhmtl, *.jsx, *.tsx, *.js'
+"
+" " ---- plugins/configs/vim-cpp-enhanced-highlight.vim ----
+" let g:cpp_class_scope_highlight = 1
+" let g:cpp_member_variable_highlight = 0
+" let g:cpp_class_decl_highlight = 1
+" "let g:cpp_posix_standard = 1
+" "let g:cpp_experimental_simple_template_highlight = 1
+" "let g:cpp_concepts_highlight = 1
+"
+" " ---- plugins/configs/vim-floaterm.vim ----
+" let g:floaterm_width = 0.8
+" let g:floaterm_height = 0.8
+"
+" " ---- plugins/configs/vim-jsx.vim ----
+" autocmd BufNewFile,BufRead *.js set ft=javascript
+"
+" " ---- plugins/configs/vim-test.vim ----
+" nnoremap <leader>tn :TestNearest<CR>
+" nnoremap <leader>tf :TestFile<CR>
+" nnoremap <leader>ts :TestSuite<CR>
+" nnoremap <leader>tl :TestLast<CR>
+" nnoremap <leader>tv :TestVisit<CR>
+" " let test#strategy = "vimspectorpy"
+" let test#strategy = "floaterm"
+" let test#neovim#term_position = "vertical"
+"
+" " https://github.com/David-Kunz/vim/blob/master/init.vim
+" " nnoremap <leader>dt :TestNearest -strategy=jest<CR>
+" " function! JestStrategy(cmd)
+" "   let testName = matchlist(a:cmd, '\v -t ''(.*)''')[1]
+" "   " wrap dict keys in quotes
+" "   call vimspector#LaunchWithSettings( { 'configuration': 'jest', 'TestName': testName } )
+" " endfunction      
+" " let g:test#custom_strategies = {'jest': function('JestStrategy')}
+"
+" let test#python#runner = 'pytest'
+"
+" " ---- plugins/configs/vim-markdown-preview.vim ----
+" " for 
+" " Plug 'JamshedVesuna/vim-markdown-preview'
+" "By default, this plugin maps <C-p> (Control p) to activate the preview. 
+" " let vim_markdown_preview_github=1
+" "
+" ""for the following plugin
+" ""Plug 'iamcco/markdown-preview.nvim', { 'do': 'cd app && yarn install'  }
+" ""set to 1, nvim will open the preview window after entering the markdown buffer
+" ""default: 0
+" "let g:mkdp_auto_start = 1
+"
+" "" set to 1, the nvim will auto close current preview window when change
+" "" from markdown buffer to another buffer
+" "" default: 1
+" "let g:mkdp_auto_close = 1
+"
+" "" set to 1, the vim will refresh markdown when save the buffer or
+" "" leave from insert mode, default 0 is auto refresh markdown as you edit or
+" "" move the cursor
+" "" default: 0
+" "let g:mkdp_refresh_slow = 0
+"
+" "" set to 1, the MarkdownPreview command can be use for all files,
+" "" by default it can be use in markdown file
+" "" default: 0
+" "let g:mkdp_command_for_global = 0
+"
+" "" set to 1, preview server available to others in your network
+" "" by default, the server listens on localhost (127.0.0.1)
+" "" default: 0
+" "let g:mkdp_open_to_the_world = 1
+"
+" "" use custom IP to open preview page
+" "" useful when you work in remote vim and preview on local browser
+" "" more detail see: https://github.com/iamcco/markdown-preview.nvim/pull/9
+" "" default empty
+" "let g:mkdp_open_ip = ''
+"
+" "" specify browser to open preview page
+" "" default: ''
+" "let g:mkdp_browser = 'firefox'
+"
+" "" set to 1, echo preview page url in command line when open preview page
+" "" default is 0
+" "let g:mkdp_echo_preview_url = 0
+"
+" "" a custom vim function name to open preview page
+" "" this function will receive url as param
+" "" default is empty
+" "let g:mkdp_browserfunc = ''
+"
+" "" options for markdown render
+" "" mkit: markdown-it options for render
+" "" katex: katex options for math
+" "" uml: markdown-it-plantuml options
+" "" maid: mermaid options
+" "" disable_sync_scroll: if disable sync scroll, default 0
+" "" sync_scroll_type: 'middle', 'top' or 'relative', default value is 'middle'
+" ""   middle: mean the cursor position alway show at the middle of the preview page
+" ""   top: mean the vim top viewport alway show at the top of the preview page
+" ""   relative: mean the cursor position alway show at the relative positon of the preview page
+" "" hide_yaml_meta: if hide yaml metadata, default is 1
+" "" sequence_diagrams: js-sequence-diagrams options
+" "" content_editable: if enable content editable for preview page, default: v:false
+" "" disable_filename: if disable filename header for preview page, default: 0
+" "let g:mkdp_preview_options = {
+" "    \ 'mkit': {},
+" "    \ 'katex': {},
+" "    \ 'uml': {},
+" "    \ 'maid': {},
+" "    \ 'disable_sync_scroll': 0,
+" "    \ 'sync_scroll_type': 'middle',
+" "    \ 'hide_yaml_meta': 1,
+" "    \ 'sequence_diagrams': {},
+" "    \ 'flowchart_diagrams': {},
+" "    \ 'content_editable': v:false,
+" "    \ 'disable_filename': 0
+" "    \ }
+"
+" "" use a custom markdown style must be absolute path
+" "" like '/Users/username/markdown.css' or expand('~/markdown.css')
+" "let g:mkdp_markdown_css = ''
+"
+" "" use a custom highlight style must absolute path
+" "" like '/Users/username/highlight.css' or expand('~/highlight.css')
+" "let g:mkdp_highlight_css = ''
+"
+" "" use a custom port to start server or random for empty
+" "let g:mkdp_port = '8894'
+"
+" "" preview page title
+" "" ${name} will be replace with the file name
+" "let g:mkdp_page_title = '「${name}」'
+"
+" "" recognized filetypes
+" "" these filetypes will have MarkdownPreview... commands
+" "let g:mkdp_filetypes = ['markdown']
+"
+" " ---- plugins/configs/coc/extensions/coc-ansible.vim ----
+" let g:coc_filetype_map = {
+"   \ 'yaml.ansible': 'ansible',
+"   \ }
+"
+" " ---- plugins/configs/coc/extensions/coc-metals.vim ----
+" au BufRead,BufNewFile *.sbt set filetype=scala
+" autocmd FileType json syntax match Comment +\/\/.\+$+
+"
+" " TODO make these applicable only to scala files
+"
+" "" Display the tree view
+" "nnoremap <A-2> :CocCommand metals.tvp<CR>
+"
+" ""Toggle panel with Tree Views
+" "nnoremap <silent> <space>T :<C-u>ocCommand metals.tvp<CR>
+"
+" "" Toggle Tree View 'metalsBuild'
+" "nnoremap <silent> <space>Tb :<C-u>CocCommand metals.tvp metalsBuild<CR>
+"
+" "" Toggle Tree View 'metalsCompile'
+" "nnoremap <silent> <space>Tc :<C-u>CocCommand metals.tvp metalsCompile<CR>
+"
+" "" Reveal current current class (trait or object) in Tree View 'metalsBuild'
+" "nnoremap <silent> <space>Tf :<C-u>CocCommand metals.revealInTreeView metalsBuild<CR>C
+"
+" " ---- plugins/configs/coc/extensions/coc-rust-analyzer.vim ----
+" hi CocRustChainingHint guifg=#303030
+"
+" " ---- plugins/configs/coc/extensions/coc-terminal.vim ----
+" " TODO resize this (too small)
+" " xmap <leader>t  <Plug>(coc-terminal-toggle)
+" nmap <leader>t  <Plug>(coc-terminal-toggle)
+"
+" " ---- plugins/configs/coc/extensions/coc-yank.vim ----
+" " NOT ACTIVE
+" " This plugin has issue with snippets (recents yanks are autoinserted as snippets??)
+" " hi HighlightedyankRegion term=bold ctermbg=0 guibg=#2c3b41
+"
+" " show yank list
+" "nnoremap <silent> <space>y  :<C-u>CocList -A --normal yank<cr>
+"
+" " ---- plugins/configs/coc/extensions/yamlschemas/cloudformation.json ----
+" " {
+" "     "yaml.customTags" : [
+" "         "!Ref reference"
+" "     ]
+" " }
+"
+" " Empty files (nothing to inline): after/ftplugin/netrw.vim, plugins/configs/nvim-gdb.vim,
+" " vim-dadbod.vim, treesitter/treesitter.lua, coc/extensions/coc-{clangd,css,go,html,java,
+" " json,marketplace,snippets,tslint-plugin,tsserver,xml}.vim
