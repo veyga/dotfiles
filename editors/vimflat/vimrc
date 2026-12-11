@@ -42,15 +42,31 @@ let g:netrw_bufsettings = 'nu'
 "********************************************************
 "**************   PLUGINS (file navigation) *************
 "********************************************************
-" vim-plug itself is loaded from the nvim config's copy (no download needed).
-" Plugins install to ~/.vim/plugged (~/vimfiles/plugged on Windows): run
-" :PlugInstall once. To enable more plugins, move their Plug line from the
-" PLUGINS section at the bottom into this block and uncomment their config.
-" resolve() so this still works when ~/.vimrc is a symlink to this file
-let s:plug_vim = fnamemodify(resolve(s:vimrc), ':h:h') . '/nvim/autoload/plug.vim'
-if filereadable(s:plug_vim)
-  execute 'source' fnameescape(s:plug_vim)
+" vim-plug is downloaded from GitHub on first start (with curl, which ships
+" with Windows 10+) into ~/vimfiles/autoload/plug.vim on Windows,
+" ~/.vim/autoload/plug.vim elsewhere. The plugins below are then installed
+" automatically into ~/vimfiles/plugged (~/.vim/plugged elsewhere).
+" After adding a Plug line, run :PlugInstall. To enable more plugins, move their
+" Plug line from the PLUGINS section at the bottom into this block and
+" uncomment their config.
+let s:plug_path = expand(has('win32') ? '~/vimfiles/autoload/plug.vim' : '~/.vim/autoload/plug.vim')
+if !filereadable(s:plug_path)
+  silent call system('curl -fsSLo ' . shellescape(s:plug_path) . ' --create-dirs '
+        \ . 'https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim')
+  if v:shell_error
+    let s:curl_error = v:shell_error
+    " don't leave a partial file behind (e.g. download blocked by a proxy)
+    call delete(s:plug_path)
+    echohl WarningMsg
+    echomsg 'vimflat: could not download vim-plug (curl exit ' . s:curl_error . '); plugins disabled'
+    echohl None
+  else
+    " first start: install the plugins, then reload this file to activate them
+    autocmd VimEnter * PlugInstall --sync | execute 'source' fnameescape(s:vimrc)
+  endif
+endif
 
+if filereadable(s:plug_path)
   call plug#begin()
   "filesystem navigation
   Plug 'preservim/nerdtree'
@@ -83,7 +99,11 @@ endif
 " They must come before the FileType/Syntax autocmds below so those run after
 " the built-in ftplugin/syntax files.
 filetype plugin indent on
-syntax enable
+" Only once: re-running it (when this file is re-sourced by :Src or after the
+" first-start install) reloads g:colors_name, and meeahmi has no colors/ file.
+if !exists('g:syntax_on')
+  syntax enable
+endif
 
 "********************************************************
 "**************   GENERAL SETTINGS **********************
