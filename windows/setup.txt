@@ -59,10 +59,15 @@ Invoke-Item "$HOME\dotfiles\windows\keys.ahk"
 
 use powertoys instead of akhd???
 
-Glazewm/komorebi:
+Glazewm/komorebi (pick one; each script turns the other's autostart off/on):
+GlazeWM + Zebar (current; no stacks, see the top of glazewm\config.yaml):
+& "$HOME\dotfiles\windows\scripts\setup-glazewm.ps1"
+komorebi + whkd + komorebi-bar (stacks): delete GlazeWM.lnk from the Startup
+folder, run `glazewm command wm-exit`, then:
 & "$HOME\dotfiles\windows\scripts\setup-komorebi.ps1"
 
-you can reload/restart komorebi-bar with win+shift+b
+glazewm: win+shift+c / win+shift+r reload config.yaml, win+shift+b restarts zebar
+komorebi: you can reload/restart komorebi-bar with win+shift+b
 win+shift+r reloads all of komorebi?
 
 

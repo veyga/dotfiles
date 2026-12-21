@@ -56,3 +56,5 @@
 [credential]
 	# Git Credential Manager, bundled with Git for Windows
 	helper = manager
+[credential "helperselector"]
+	selected = wincred
