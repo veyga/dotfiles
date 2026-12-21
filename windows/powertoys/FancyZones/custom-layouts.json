@@ -51,6 +51,29 @@
         "spacing": 16,
         "sensitivity-radius": 20
       }
+    },
+    {
+      "uuid": "{5B06B7AF-E5A6-4076-B42B-5A14296DF16B}",
+      "name": "full",
+      "type": "grid",
+      "info": {
+        "rows": 1,
+        "columns": 1,
+        "rows-percentage": [
+          10000
+        ],
+        "columns-percentage": [
+          10000
+        ],
+        "cell-child-map": [
+          [
+            0
+          ]
+        ],
+        "show-spacing": true,
+        "spacing": 16,
+        "sensitivity-radius": 20
+      }
     }
   ]
 }
