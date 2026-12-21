@@ -1,7 +1,8 @@
 # Pink border on the focused window, like komorebi's border (Windows 11 only).
 # Recolours the window's own border through DWM (DWMWA_BORDER_COLOR), so it's
 # the normal thin Windows border, just coloured; the window that loses focus
-# goes back to the default colour.
+# goes back to the default colour. (Windows' border is always 1px; a thicker
+# one would need a separate window drawn around the focused one.)
 #
 # Stays running: it waits for Windows' "foreground window changed" event, so it
 # uses no CPU in between. A second copy exits straight away.
