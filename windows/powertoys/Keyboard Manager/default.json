@@ -1,0 +1,49 @@
+{
+  "remapKeys": { "inProcess": [] },
+  "remapKeysToText": { "inProcess": [] },
+  "remapShortcuts": {
+    "global": [
+      {
+        "originalKeys": "91;16;70",
+        "exactMatch": false,
+        "operationType": 1,
+        "newRemapKeys": "",
+        "runProgramFilePath": "C:\\Windows\\System32\\conhost.exe",
+        "runProgramArgs": "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\andre\\dotfiles\\windows\\scripts\\toggle-maximize.ps1\"",
+        "runProgramStartInDir": "",
+        "runProgramElevationLevel": 0,
+        "runProgramAlreadyRunningAction": 1,
+        "runProgramStartWindowType": 1
+      },
+      {
+        "originalKeys": "91;16;72",
+        "exactMatch": false,
+        "operationType": 1,
+        "newRemapKeys": "",
+        "runProgramFilePath": "C:\\Windows\\System32\\conhost.exe",
+        "runProgramArgs": "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\andre\\dotfiles\\windows\\scripts\\focus-zone.ps1\" 0",
+        "runProgramStartInDir": "",
+        "runProgramElevationLevel": 0,
+        "runProgramAlreadyRunningAction": 1,
+        "runProgramStartWindowType": 1
+      },
+      {
+        "originalKeys": "91;16;76",
+        "exactMatch": false,
+        "operationType": 1,
+        "newRemapKeys": "",
+        "runProgramFilePath": "C:\\Windows\\System32\\conhost.exe",
+        "runProgramArgs": "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\andre\\dotfiles\\windows\\scripts\\focus-zone.ps1\" 1",
+        "runProgramStartInDir": "",
+        "runProgramElevationLevel": 0,
+        "runProgramAlreadyRunningAction": 1,
+        "runProgramStartWindowType": 1
+      },
+      { "originalKeys": "91;16;71", "newRemapKeys": "91;40" },
+      { "originalKeys": "91;16;49", "newRemapKeys": "91;17;37" },
+      { "originalKeys": "91;16;50", "newRemapKeys": "91;17;39" }
+    ],
+    "appSpecific": []
+  },
+  "remapShortcutsToText": { "global": [], "appSpecific": [] }
+}
