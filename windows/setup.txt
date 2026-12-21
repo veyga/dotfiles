@@ -81,9 +81,19 @@ $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$startup\PowerToys.
 $lnk.TargetPath = "$HOME\scoop\apps\powertoys\current\PowerToys.exe"
 $lnk.Save()
 PowerToys config (FancyZones, Keyboard Manager remaps) lives in
-windows\powertoys; this symlinks it into %LOCALAPPDATA%\Microsoft\PowerToys:
+windows\powertoys; this hard-links it into %LOCALAPPDATA%\Microsoft\PowerToys
+(no admin/developer mode needed). Re-run after a git pull that changes those
+files: git replaces files, which breaks hard links (-KeepLive to keep
+PowerToys' copy where they differ):
 & "$HOME\dotfiles\windows\scripts\setup-powertoys.ps1"
 then pick the zone layout once in the FancyZones editor (Win+Shift+`)
+pink border on the focused window (focus-border.ps1), at login and now:
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\focus-border.lnk")
+$lnk.TargetPath = "$env:WINDIR\System32\conhost.exe"
+$lnk.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$HOME\dotfiles\windows\scripts\focus-border.ps1`""
+$lnk.Save()
+Invoke-Item "$([Environment]::GetFolderPath('Startup'))\focus-border.lnk"
+stop it: & "$HOME\dotfiles\windows\scripts\focus-border.ps1" -Stop
 
 
 scoop install fd
