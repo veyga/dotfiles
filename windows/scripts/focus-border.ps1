@@ -18,6 +18,11 @@
 # Started at login by a shortcut in the Startup folder (see setup.txt):
 #   conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File <this file>
 # Windows PowerShell, for the same compile-to-DLL step as focus-zone.ps1.
+
+# $s = (Get-ChildItem "$HOME\mydotfiles" -Recurse -Filter focus-border.ps1 | Select-Object -First 1).FullName
+# powershell -ExecutionPolicy Bypass -File $s -Stop
+# Start-Process conhost.exe "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$s`""
+
 param([string]$Colour = '#de1fcf', [ValidateRange(1, 50)][int]$Width = 6, [switch]$Stop)
 
 if ($Stop) {
