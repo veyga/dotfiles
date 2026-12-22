@@ -7,11 +7,22 @@
 # Terminal) and taking focus away from the window this is meant to act on.
 # Windows PowerShell rather than pwsh because it starts faster.
 
-Add-Type -Namespace Win32 -Name Window -MemberDefinition @'
+$src = @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 '@
+
+# Compiling is the slow part, so do it once and keep the DLL (as in
+# focus-zone.ps1). Its name has a hash of the source, so edits recompile.
+$sha = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($src))
+$dll = "$env:LOCALAPPDATA\dotfiles\toggle-maximize-$(([BitConverter]::ToString($sha) -replace '-').Substring(0, 12)).dll"
+if (-not [IO.File]::Exists($dll)) {
+    New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null
+    Add-Type -Namespace Win32 -Name Window -MemberDefinition $src -OutputAssembly $dll
+}
+# LoadFrom, not Add-Type -Path: loading that cmdlet alone takes ~150 ms
+[void][Reflection.Assembly]::LoadFrom($dll)
 
 $hwnd = [Win32.Window]::GetForegroundWindow()
 if ($hwnd -eq [IntPtr]::Zero) { return }

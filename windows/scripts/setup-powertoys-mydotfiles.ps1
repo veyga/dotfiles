@@ -4,7 +4,9 @@
 # layout), for a machine laid out like this:
 #   <root>\ps1\                              scripts the remaps run:
 #                                            toggle-maximize.ps1, focus-zone.ps1,
-#                                            move-to-desktop.ps1
+#                                            move-to-desktop.ps1; and
+#                                            focus-border.ps1 (pink border, which
+#                                            this also starts, now and at login)
 #   <root>\powertoys\                        PowerToys config (as in
 #                                            dotfiles\windows\powertoys)
 #   <root>\powertoys-keyboard-manager.json   an existing Keyboard Manager config,
@@ -96,9 +98,17 @@ $prevEncoding = [Console]::OutputEncoding
 [Console]::OutputEncoding = $utf8
 try {
     $scriptsPrefix = "$scripts\"
-    $result = jq --slurpfile old $oldIn --arg preferNew ($PreferNew ? 'true' : 'false') `
-        --arg scripts $scriptsPrefix -f $filter $newIn
-    if ($LASTEXITCODE -ne 0) { throw "jq failed (exit $LASTEXITCODE)" }
+    $out = jq --slurpfile old $oldIn --arg preferNew ($PreferNew ? 'true' : 'false') `
+        --arg scripts $scriptsPrefix -f $filter $newIn 2>&1
+    $code = $LASTEXITCODE
+    $errors = @($out | Where-Object { $_ -is [Management.Automation.ErrorRecord] })
+    $result = @($out | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] })
+    if ($code -ne 0) {
+        $jq = Get-Command jq
+        throw ("jq failed (exit $code)`n  jq: $($jq.Source) ($($jq.CommandType)), " +
+            "version: $(jq --version 2>&1)`n  inputs: $newIn, $oldIn`n  jq said:`n    " +
+            (($errors | ForEach-Object { "$_" }) -join "`n    "))
+    }
     $resultFile = Join-Path $tmp 'result.json'
     [IO.File]::WriteAllText($resultFile, ($result -join "`n"), $utf8)
     $merged = (jq --indent 2 .merged $resultFile) -join "`n"
@@ -175,3 +185,21 @@ foreach ($f in $files) {
 
 Remove-Item $tmp -Recurse -Force
 if (Test-Path $exe) { Start-Process $exe }
+
+# --- pink focus border (not PowerToys, but part of the same setup) -----------
+# <root>\ps1\focus-border.ps1, started now and at every login
+$border = Join-Path $scripts 'focus-border.ps1'
+if (Test-Path $border) {
+    $borderArgs = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$border`""
+    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut(
+        "$([Environment]::GetFolderPath('Startup'))\focus-border.lnk")
+    $lnk.TargetPath = "$env:WINDIR\System32\conhost.exe"
+    $lnk.Arguments = $borderArgs
+    $lnk.Save()
+    Start-Process "$env:WINDIR\System32\conhost.exe" $borderArgs   # a second copy exits by itself
+    'border   focus-border.ps1 started, and at login'
+} else {
+    Write-Warning "no $border, so no pink border (copy it from dotfiles\windows\scripts)"
+}
+
+'Next: pick the zone layout for this monitor in the FancyZones editor (Win+Shift+`).'
