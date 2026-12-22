@@ -1,5 +1,5 @@
-# Move the focused window to virtual desktop <n> (1-based, as in Task View),
-# staying on the current desktop. Does nothing if desktop <n> doesn't exist.
+# Move the focused window to virtual desktop <n> (1-based, as in Task View) and
+# switch to that desktop, keeping the window focused. Does nothing if desktop <n> doesn't exist.
 #   move-to-desktop.ps1 2
 #   move-to-desktop.ps1 2 -Window <hwnd>   move that window instead (for testing)
 #
@@ -61,6 +61,8 @@ interface IVirtualDesktopManagerInternal24H2 {
     bool CanViewMoveDesktops(IApplicationView view);
     IVirtualDesktop GetCurrentDesktop();
     void GetDesktops(out IObjectArray desktops);
+    [PreserveSig] int GetAdjacentDesktop(IVirtualDesktop from, int direction, out IVirtualDesktop desktop);
+    void SwitchDesktop(IVirtualDesktop desktop);
 }
 [ComImport, Guid("A3175F2D-239C-4BD2-8AA0-EEBA8B0B138E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IVirtualDesktopManagerInternal23H2 {
@@ -69,6 +71,8 @@ interface IVirtualDesktopManagerInternal23H2 {
     bool CanViewMoveDesktops(IApplicationView view);
     IVirtualDesktop GetCurrentDesktop();
     void GetDesktops(out IObjectArray desktops);
+    [PreserveSig] int GetAdjacentDesktop(IVirtualDesktop from, int direction, out IVirtualDesktop desktop);
+    void SwitchDesktop(IVirtualDesktop desktop);
 }
 
 public static class Desktops {
@@ -78,6 +82,25 @@ public static class Desktops {
     static readonly Guid SID_VirtualDesktopManagerInternal = new Guid("C5E0CDCA-7B6E-41B2-9FC4-D93975CC467B");
 
     public static IntPtr Foreground() { return GetForegroundWindow(); }
+
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+    // Windows picks a window to focus as it switches desktop, so keep asking for
+    // ours until it sticks. (Borrowing the foreground app's input queue is what
+    // lets us set the focus; see focus-zone.ps1.)
+    static void Focus(IntPtr hwnd) {
+        uint me = GetCurrentThreadId();
+        for (int i = 0; i < 20 && GetForegroundWindow() != hwnd; i++) {
+            uint other = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+            AttachThreadInput(me, other, true);
+            SetForegroundWindow(hwnd);
+            AttachThreadInput(me, other, false);
+            System.Threading.Thread.Sleep(25);
+        }
+    }
 
     // --- zones ---
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
@@ -156,7 +179,7 @@ public static class Desktops {
             var m = (IVirtualDesktopManagerInternal24H2)shell.QueryService(ref sid, ref iid);
             m.GetDesktops(out all);
             if ((d = At(all, index)) == null) return "no desktop " + (index + 1);
-            m.MoveViewToDesktop(view, d);
+            m.MoveViewToDesktop(view, d); m.SwitchDesktop(d); Focus(hwnd);
             return null;
         } catch (Exception e24) {
             try {
@@ -164,7 +187,7 @@ public static class Desktops {
                 var m = (IVirtualDesktopManagerInternal23H2)shell.QueryService(ref sid, ref iid);
                 m.GetDesktops(out all);
                 if ((d = At(all, index)) == null) return "no desktop " + (index + 1);
-                m.MoveViewToDesktop(view, d);
+                m.MoveViewToDesktop(view, d); m.SwitchDesktop(d); Focus(hwnd);
                 return null;
             } catch (Exception e23) {
                 return "this Windows version's virtual desktop interface isn't known (24H2: "
@@ -249,8 +272,7 @@ function Get-TargetZones($work) {
 [void][Dotfiles.Desktops]::SetProcessDPIAware()   # real pixels, as in focus-zone.ps1
 $hwnd = if ($Window) { [IntPtr]$Window } else { [Dotfiles.Desktops]::Foreground() }
 
-# Zone first, then move: resizing it once it's on the other desktop could make
-# Windows switch to that desktop.
+# Zone first, then move, so it's already in place when the desktop appears.
 $zones = @(try { Get-TargetZones ([Dotfiles.Desktops]::WorkArea($hwnd)) } catch { Write-Warning "no zone: $_" })
 if ($zones.Count) {
     $n = [math]::Min([Dotfiles.Desktops]::ZoneOf($hwnd), $zones.Count - 1)
