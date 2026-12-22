@@ -12,7 +12,20 @@
 # Task View's "Move to" menu uses. Its interface IDs change between Windows
 # versions; these are for Windows 11 24H2/25H2 and 23H2. If a Windows update
 # changes them, this prints an error and moves nothing.
+#
+# The window also goes into a FancyZones zone of the layout desktop <n> uses: the
+# zone with the same number as the one it's in now, or the last zone if there
+# aren't that many. It's marked the way FancyZones marks windows it has snapped.
+# As in focus-zone.ps1, only custom layouts are supported and one monitor is
+# assumed; otherwise the window keeps its size and position.
 param([Parameter(Mandatory)][int]$Desktop, [long]$Window = 0)
+
+# PowerShell 7's .NET can't make these calls ("Marshalling as IInspectable is
+# not supported"), so hand over to Windows PowerShell when run from there.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath $Desktop -Window $Window
+    return
+}
 
 $src = @'
 using System;
@@ -66,6 +79,60 @@ public static class Desktops {
 
     public static IntPtr Foreground() { return GetForegroundWindow(); }
 
+    // --- zones ---
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
+    [StructLayout(LayoutKind.Sequential)] struct WINDOWPLACEMENT {
+        public int length, flags, showCmd, minX, minY, maxX, maxY; public RECT normal; }
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int index);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO mi);
+    [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+    [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetProp(IntPtr h, string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetProp(IntPtr h, string name, IntPtr value);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr RemoveProp(IntPtr h, string name);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);
+
+    static MONITORINFO Monitor(IntPtr h) {
+        var mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(mi);
+        GetMonitorInfo(MonitorFromWindow(h, 2), ref mi);   // MONITOR_DEFAULTTONEAREST
+        return mi;
+    }
+    public static RECT WorkArea(IntPtr h) { return Monitor(h).rcWork; }
+
+    // The (first) zone FancyZones has marked the window as being in; 0 if none.
+    // The mark is a window property with one bit per zone.
+    public static int ZoneOf(IntPtr h) {
+        long bits = GetProp(h, "FancyZones_zones").ToInt64();
+        for (int i = 0; i < 64; i++) if ((bits >> i & 1) != 0) return i;
+        return 0;
+    }
+
+    // Same steps as FancyZones' own snapping. Doesn't activate the window.
+    public static void PutInZone(IntPtr h, int zone, int l, int t, int r, int b) {
+        var p = new WINDOWPLACEMENT(); p.length = Marshal.SizeOf(p);
+        GetWindowPlacement(h, ref p);
+        p.flags = 0; p.showCmd = 4;                        // SW_SHOWNOACTIVATE
+        SetWindowPlacement(h, ref p);                      // un-maximize, to measure its borders
+        RECT win, frame;                                   // windows have invisible borders
+        GetWindowRect(h, out win);
+        if (DwmGetWindowAttribute(h, 9, out frame, 16) == 0) {   // DWMWA_EXTENDED_FRAME_BOUNDS
+            l -= frame.Left - win.Left; r -= frame.Right - win.Right; b -= frame.Bottom - win.Bottom;
+        }
+        if ((GetWindowLong(h, -16) & 0x40000) == 0) {      // no WS_SIZEBOX: can't be resized
+            r = l + win.Right - win.Left; b = t + win.Bottom - win.Top;
+        }
+        MONITORINFO mi = Monitor(h);                       // placements are relative to the work area
+        int dx = mi.rcWork.Left - mi.rcMonitor.Left, dy = mi.rcWork.Top - mi.rcMonitor.Top;
+        p.normal.Left = l - dx; p.normal.Right = r - dx; p.normal.Top = t - dy; p.normal.Bottom = b - dy;
+        SetWindowPlacement(h, ref p);
+        RemoveProp(h, "FancyZones_zones_max128");
+        SetProp(h, "FancyZones_zones", new IntPtr(1L << zone));
+    }
+
     static IVirtualDesktop At(IObjectArray all, int index) {
         int count; all.GetCount(out count);
         if (index < 0 || index >= count) return null;
@@ -110,14 +177,85 @@ public static class Desktops {
 '@
 
 # Cached compile, as in focus-zone.ps1
+# ("ps5": DLLs without it in the name may come from PowerShell 7, and Windows
+# PowerShell can't load those)
 $sha = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($src))
-$dll = "$env:LOCALAPPDATA\dotfiles\move-to-desktop-$(([BitConverter]::ToString($sha) -replace '-').Substring(0, 12)).dll"
+$dll = "$env:LOCALAPPDATA\dotfiles\move-to-desktop-ps5-$(([BitConverter]::ToString($sha) -replace '-').Substring(0, 12)).dll"
 if (-not (Test-Path $dll)) {
     New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null
     Add-Type -TypeDefinition $src -OutputAssembly $dll
 }
 Add-Type -Path $dll
 
+# The zones of the layout applied to desktop <n>, in screen coordinates; none if
+# there's no such desktop, or no custom layout applied to it.
+function Get-TargetZones($work) {
+    $fz = "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones"
+    $ids = [byte[]](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops').VirtualDesktopIDs
+    $at = ($Desktop - 1) * 16
+    if ($at -lt 0 -or $at + 16 -gt $ids.Length) { return }
+    $vd = ([guid][byte[]]$ids[$at..($at + 15)]).ToString('B')
+
+    # With "Allow zones to span across monitors" on, FancyZones files layouts
+    # under a made-up monitor called FancyZones, and ignores the other entries.
+    $span = [bool](Get-Content "$fz\settings.json" -Raw | ConvertFrom-Json).properties.fancyzones_span_zones_across_monitors.value
+    $entry = (Get-Content "$fz\applied-layouts.json" -Raw | ConvertFrom-Json).'applied-layouts' |
+        Where-Object { $_.device.'virtual-desktop' -eq $vd -and ($_.device.monitor -eq 'FancyZones') -eq $span } |
+        Select-Object -First 1
+    if (-not $entry) { return }
+    $layout = (Get-Content "$fz\custom-layouts.json" -Raw | ConvertFrom-Json).'custom-layouts' |
+        Where-Object uuid -eq $entry.'applied-layout'.uuid
+    if (-not $layout) { return }
+    $i = $layout.info
+    $W = $work.Right - $work.Left; $H = $work.Bottom - $work.Top
+
+    if ($layout.type -eq 'canvas') {
+        foreach ($z in $i.zones) {
+            $sx = $W / $i.'ref-width'; $sy = $H / $i.'ref-height'
+            [pscustomobject]@{
+                Left = [int]($work.Left + $z.X * $sx); Right = [int]($work.Left + ($z.X + $z.width) * $sx)
+                Top = [int]($work.Top + $z.Y * $sy); Bottom = [int]($work.Top + ($z.Y + $z.height) * $sy) }
+        }
+        return
+    }
+
+    # Grid: start and end of each column/row. As FancyZones does it, the gap is
+    # taken off each side: all of it at the screen's edge, half between zones.
+    $gap = if ($i.'show-spacing') { $i.spacing } else { 0 }
+    $half = [math]::Floor($gap / 2)
+    function Get-Tracks($percents, $size) {
+        $percents = @($percents); $sum = 0
+        for ($k = 0; $k -lt $percents.Count; $k++) {
+            $start = [math]::Floor($sum * $size / 10000); $sum += $percents[$k]
+            $end = [math]::Floor($sum * $size / 10000)
+            [pscustomobject]@{
+                Start = $start + $(if ($k -eq 0) { $gap } else { $half })
+                End = $end - $(if ($k -eq $percents.Count - 1) { $gap } else { $half }) }
+        }
+    }
+    $cols = @(Get-Tracks $i.'columns-percentage' $W); $rows = @(Get-Tracks $i.'rows-percentage' $H)
+    $map = $i.'cell-child-map'
+    $last = ($map | ForEach-Object { $_ } | Measure-Object -Maximum).Maximum
+    foreach ($z in 0..$last) {
+        $cells = foreach ($y in 0..($rows.Count - 1)) { foreach ($x in 0..($cols.Count - 1)) {
+            if ($map[$y][$x] -eq $z) { [pscustomobject]@{ X = $x; Y = $y } } } }
+        $mx = $cells | Measure-Object X -Minimum -Maximum; $my = $cells | Measure-Object Y -Minimum -Maximum
+        [pscustomobject]@{
+            Left = [int]($work.Left + $cols[$mx.Minimum].Start); Right = [int]($work.Left + $cols[$mx.Maximum].End)
+            Top = [int]($work.Top + $rows[$my.Minimum].Start); Bottom = [int]($work.Top + $rows[$my.Maximum].End) }
+    }
+}
+
+[void][Dotfiles.Desktops]::SetProcessDPIAware()   # real pixels, as in focus-zone.ps1
 $hwnd = if ($Window) { [IntPtr]$Window } else { [Dotfiles.Desktops]::Foreground() }
+
+# Zone first, then move: resizing it once it's on the other desktop could make
+# Windows switch to that desktop.
+$zones = @(try { Get-TargetZones ([Dotfiles.Desktops]::WorkArea($hwnd)) } catch { Write-Warning "no zone: $_" })
+if ($zones.Count) {
+    $n = [math]::Min([Dotfiles.Desktops]::ZoneOf($hwnd), $zones.Count - 1)
+    $z = $zones[$n]
+    [Dotfiles.Desktops]::PutInZone($hwnd, $n, $z.Left, $z.Top, $z.Right, $z.Bottom)
+}
 $err = [Dotfiles.Desktops]::Move($hwnd, $Desktop - 1)
 if ($err) { Write-Error "move-to-desktop: $err" }
